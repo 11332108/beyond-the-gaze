@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《視線之外：雙屏穿透計畫》｜互動式策展提案與 WebAR 原型</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            bgDeep: '#060A12',
+            surfaceDark: '#0F1624',
+            cyanGlow: '#22D3EE',
+            amberGlow: '#F59E0B',
+          },
+          boxShadow: {
+            cyan: '0 0 24px rgba(34, 211, 238, 0.28)',
+            amber: '0 0 24px rgba(245, 158, 11, 0.28)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #060A12;
+      --cyan: #22D3EE;
+      --amber: #F59E0B;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: #E2E8F0;
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Architectural Grid Background */
+    .bg-grid-pattern {
+      background-size: 36px 36px;
+      background-image: 
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    }
+
+    /* High Contrast Anti-Glare Target Mode */
+    .bg-grid-high-contrast {
+      background-color: #020408 !important;
+      background-size: 28px 28px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+    }
+
+    /* Scanline Texture */
+    .scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.35) 50%
+      );
+      background-size: 100% 4px;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: rgba(15, 22, 36, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* Asymmetric Wireframe Corner Accents */
+    .wireframe-box {
+      position: relative;
+    }
+    .wireframe-box::before,
+    .wireframe-box::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+    .wireframe-box::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #22D3EE;
+      border-left: 2px solid #22D3EE;
+    }
+    .wireframe-box::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #F59E0B;
+      border-right: 2px solid #F59E0B;
+    }
+
+    /* Pulse Animations for AR Signal Nodes */
+    @keyframes signalPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.65); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+    }
+    .animate-signal {
+      animation: signalPulse 2.2s infinite ease-in-out;
+    }
+
+    @keyframes signalPulseAmber {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    .animate-signal-amber {
+      animation: signalPulseAmber 2.2s infinite ease-in-out;
+    }
+
+    /* Custom Range Slider */
+    input[type=range].ar-slider {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range].ar-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1E293B 0%, #22D3EE 50%, #F59E0B 100%);
+    }
+    input[type=range].ar-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid #22D3EE;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+      margin-top: -6px;
+      cursor: pointer;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060A12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283548;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #22D3EE;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .no-print { display: none !important; }
+      .glass-panel {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-grid-pattern min-h-screen selection:bg-cyanGlow/30 selection:text-cyanGlow">
+
+  <!-- Top Reading Progress Bar -->
+  <div class="fixed top-0 left-0 w-full h-1 z-50 bg-slate-900/80 no-print">
+    <div id="scroll-progress" class="h-full bg-gradient-to-r from-cyanGlow via-sky-400 to-amberGlow w-0 transition-all duration-150"></div>
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand / Title -->
+      <a href="#top" class="flex items-center gap-3 group shrink-0">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 border border-cyanGlow/50 flex items-center justify-center relative overflow-hidden group-hover:shadow-cyan transition-all">
+          <div class="w-4 h-4 border border-cyanGlow rotate-45 group-hover:rotate-90 transition-transform duration-500"></div>
+          <div class="w-2 h-2 bg-amberGlow rounded-full absolute"></div>
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-bold tracking-wider text-white flex items-center gap-2">
+            視線之外
+            <span class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">PLAYABLE WebAR</span>
+          </div>
+          <div class="text-[11px] text-slate-400 font-mono">雙屏穿透計畫｜互動體驗＋15章企畫</div>
+        </div>
+      </a>
+
+      <!-- Desktop Section Pills -->
+      <nav class="hidden lg:flex items-center gap-1 text-xs font-medium">
+        <a href="#ar-playground" data-nav="ar-playground" class="nav-pill px-2.5 py-1.5 rounded-lg text-cyanGlow bg-cyanGlow/10 border border-cyanGlow/30 transition-all">AR 穿透實戰</a>
+        <a href="#sec-video" data-nav="sec-video" class="nav-pill px-2.5 py-1.5 rounded-lg text-amberGlow hover:bg-slate-800/70 transition-all">10s 前導短片</a>
+        <a href="#sec-1" data-nav="sec-1" class="nav-pill px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-cyanGlow hover:bg-slate-800/70 transition-all">01-04 策展命題</a>
+        <a href="#sec-2" data-nav="sec-2" class="nav-pill px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-cyanGlow hover:bg-slate-800/70 transition-all">05-06 2.5D 轉譯</a>
+        <a href="#sec-3" data-nav="sec-3" class="nav-pill px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-cyanGlow hover:bg-slate-800/70 transition-all">07-10 空間體驗</a>
+        <a href="#sec-4" data-nav="sec-4" class="nav-pill px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-cyanGlow hover:bg-slate-800/70 transition-all">11-12 視覺技術</a>
+        <a href="#sec-5" data-nav="sec-5" class="nav-pill px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-cyanGlow hover:bg-slate-800/70 transition-all">13-15 進度驗收</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="openChapterDrawer()" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-mono text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-all">
+          <svg class="w-3.5 h-3.5 text-cyanGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+          <span>目錄 (15)</span>
+        </button>
+        <button onclick="window.print()" title="列印或匯出 PDF" class="hidden sm:flex px-3 py-1.5 rounded-lg bg-cyanGlow/10 hover:bg-cyanGlow/20 text-xs font-mono text-cyanGlow border border-cyanGlow/30 items-center gap-1.5 transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>匯出</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chapter Quick-Jump Drawer Modal -->
+  <div id="chapter-drawer" class="fixed inset-0 z-50 hidden no-print">
+    <div onclick="closeChapterDrawer()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative ml-auto w-full max-w-md h-full glass-panel border-l border-slate-700 p-6 overflow-y-auto flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div>
+            <span class="text-xs font-mono text-cyanGlow uppercase tracking-widest">INDEX // PLAYABLE + 15 CHAPTERS</span>
+            <h3 class="text-lg font-bold text-white mt-0.5">互動體驗與企畫書導覽</h3>
+          </div>
+          <button onclick="closeChapterDrawer()" class="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-1.5 text-sm">
+          <a href="#ar-playground" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg bg-cyanGlow/15 border border-cyanGlow/40 text-cyanGlow hover:bg-cyanGlow/25 transition font-medium"><span class="font-mono mr-2">▶</span>WebAR 雙屏穿透實戰原型（含相機模式）</a>
+          <a href="#sec-video" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg bg-amberGlow/10 border border-amberGlow/30 text-amberGlow hover:bg-amberGlow/20 transition font-medium"><span class="font-mono mr-2">★</span>10 秒概念前導短片與分鏡企畫</a>
+          <a href="#ch-01" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">01</span>展覽名稱</a>
+          <a href="#ch-02" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">02</span>偏好與創作起點</a>
+          <a href="#ch-03" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">03</span>觀察與策展動機</a>
+          <a href="#ch-04" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">04</span>核心策展命題</a>
+          <a href="#ch-05" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">05</span>本學期作品整合</a>
+          <a href="#ch-06" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">06</span>虛擬世界與內容</a>
+          <a href="#ch-07" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">07</span>真實空間與配置</a>
+          <a href="#ch-08" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">08</span>觀眾與參與角色</a>
+          <a href="#ch-09" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">09</span>觀眾體驗流程</a>
+          <a href="#ch-10" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">10</span>AR 的創作貢獻</a>
+          <a href="#ch-11" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">11</span>視覺與媒材方向</a>
+          <a href="#ch-12" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">12</span>AR 與 Vibe Coding 規劃</a>
+          <a href="#ch-13" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">13</span>三週進度與資源</a>
+          <a href="#ch-14" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">14</span>失敗情境與備援</a>
+          <a href="#ch-15" onclick="closeChapterDrawer()" class="block px-3 py-2 rounded-lg hover:bg-slate-800/80 text-slate-300 hover:text-cyanGlow transition"><span class="font-mono text-cyanGlow mr-2">15</span>展出成果與驗收</a>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-800 text-xs text-slate-400 font-mono">
+        策展路徑：觀眾參與 × 議題思辨<br/>
+        技術架構：WebAR Camera + 2.5D Parallax
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN DESKTOP TARGET OVERLAY (For scanning with phone!) -->
+  <div id="fullscreen-target-modal" class="fixed inset-0 z-50 hidden bg-[#03060C] bg-grid-high-contrast flex flex-col justify-between p-6 sm:p-10 select-none">
+    <!-- Asymmetric High-Contrast Geometric AR Markers -->
+    <svg class="absolute inset-0 w-full h-full opacity-55 pointer-events-none" viewBox="0 0 1200 800" preserveAspectRatio="none">
+      <rect x="40" y="40" width="280" height="190" fill="none" stroke="#22D3EE" stroke-width="2" stroke-dasharray="10 6"/>
+      <polygon points="960,60 1140,170 1010,310" fill="none" stroke="#F59E0B" stroke-width="2.5"/>
+      <circle cx="190" cy="610" r="95" fill="none" stroke="#E2E8F0" stroke-width="2"/>
+      <line x1="0" y1="400" x2="1200" y2="400" stroke="#334155" stroke-width="1.5"/>
+      <line x1="600" y1="0" x2="600" y2="800" stroke="#334155" stroke-width="1.5"/>
+      <!-- Corner Calibration Crosshairs -->
+      <path d="M 80 120 L 120 120 M 100 100 L 100 140" stroke="#22D3EE" stroke-width="3"/>
+      <path d="M 1080 680 L 1120 680 M 1100 660 L 1100 700" stroke="#F59E0B" stroke-width="3"/>
+    </svg>
+
+    <div class="relative z-10 flex items-center justify-between">
+      <div class="px-3.5 py-2 rounded-xl bg-slate-950/90 border border-cyanGlow/50 text-xs font-mono text-cyanGlow">
+        DESKTOP_TARGET_MODE // 請舉起手機開啟本網頁「真實相機 AR 模式」對準此螢幕
+      </div>
+      <button onclick="closeFullscreenTarget()" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 text-xs font-mono font-bold transition">
+        ✕ 退出全螢幕辨識圖
+      </button>
+    </div>
+
+    <div class="relative z-10 my-auto mx-auto max-w-2xl text-center p-8 rounded-2xl bg-slate-950/85 border-2 border-slate-700 shadow-2xl space-y-4">
+      <div class="text-xs font-mono text-slate-400 tracking-[0.25em]">SURFACE LAYER // 電腦螢幕表象主視覺</div>
+      <h2 class="text-2xl sm:text-4xl font-black text-white leading-snug">
+        「你所看見的，都是為你量身推薦的最佳畫面。」
+      </h2>
+      <p class="text-xs font-mono text-cyanGlow">
+        ANCHOR ID: BTG-2026-AR-GRID // HIGH-CONTRAST ANTI-GLARE ACTIVE
+      </p>
+    </div>
+
+    <div class="relative z-10 flex items-center justify-between text-xs font-mono text-slate-400">
+      <span>建議距離：40 — 60 cm｜環境光線均勻避免螢幕反光</span>
+      <span>《視線之外：雙屏穿透計畫》</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- HERO + PLAYABLE DUAL-MODE WEBAR DECODING STAGE            -->
+  <!-- ========================================================= -->
+  <section id="top" class="relative pt-8 pb-16 sm:pt-12 sm:pb-24 px-4 sm:px-6 lg:px-8 border-b border-slate-800/80">
+    <div class="absolute top-12 left-1/4 w-96 h-96 bg-cyanGlow/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute bottom-10 right-1/4 w-80 h-80 bg-amberGlow/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto space-y-10">
+      <!-- Top Title Banner -->
+      <div id="ch-01" class="scroll-mt-24 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-cyanGlow/40 text-xs font-mono text-cyanGlow">
+            <span class="w-2 h-2 rounded-full bg-cyanGlow animate-ping"></span>
+            <span>跨媒材生成藝術｜可玩式 WebAR 策展原型與企畫書</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+            視線之外：
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyanGlow via-sky-300 to-amberGlow">雙屏穿透計畫</span>
+          </h1>
+          <p class="text-xs sm:text-sm font-mono text-slate-400">
+            01｜展覽名稱 BEYOND THE GAZE — 舉起手機鏡頭穿透電腦表象，調校焦距解鎖演算法過濾層
+          </p>
+        </div>
+
+        <!-- Quick Mode Action Bar -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openFullscreenTarget()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200 flex items-center gap-2 transition">
+            <svg class="w-4 h-4 text-amberGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            <span>展開電腦端辨識圖（供手機掃描）</span>
+          </button>
+          <button id="sfx-toggle-btn" onclick="toggleAudioSFX()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300 flex items-center gap-2 transition">
+            <span id="sfx-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="sfx-label">互動音效：靜音（預設）</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE PLAYABLE AR STAGE -->
+      <div id="ar-playground" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left 8 Cols: Dual-Mode AR Viewfinder Stage -->
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-4 sm:p-6 border border-slate-700/80 shadow-2xl space-y-4">
+          <!-- Stage Mode Switcher Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <button id="mode-sim-btn" onclick="switchARMode('sim')" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-cyanGlow text-slate-950 transition">
+                模式 B｜雙屏模擬透視鏡
+              </button>
+              <button id="mode-cam-btn" onclick="switchARMode('camera')" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-cyanGlow border border-cyanGlow/40 flex items-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <span>模式 A｜開啟真實相機 AR</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="flip-cam-btn" onclick="flipCameraFacing()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+                ⇄ 切換前後鏡頭
+              </button>
+              <button id="toggle-contrast-btn" onclick="toggleAntiGlare()" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition flex items-center gap-1.5">
+                <span id="contrast-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span>防眩光高對比</span>
+              </button>
+              <button onclick="resetARGame()" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-amberGlow border border-amberGlow/30 transition">
+                重置關卡
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive AR Viewport Container -->
+          <div id="ar-viewport" class="relative w-full h-[430px] sm:h-[470px] rounded-xl bg-[#070B14] border-2 border-slate-700 overflow-hidden select-none cursor-crosshair">
+            <!-- LAYER 0A: Live Camera Video Feed (Hidden until Mode A activated) -->
+            <video id="ar-camera-video" class="hidden absolute inset-0 w-full h-full object-cover" autoplay playsinline muted></video>
+
+            <!-- LAYER 0B: Simulated Desktop Screen Surface (Mode B Default) -->
+            <div id="sim-desktop-layer" class="absolute inset-0 transition-all duration-300">
+              <div id="sim-desktop-grid" class="absolute inset-0 bg-grid-pattern opacity-95"></div>
+              <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 600 450" preserveAspectRatio="none">
+                <rect x="28" y="26" width="170" height="105" fill="none" stroke="#64748B" stroke-width="1" stroke-dasharray="4 4"/>
+                <polygon points="480,35 568,95 510,165" fill="none" stroke="#94A3B8" stroke-width="1.2"/>
+                <circle cx="105" cy="355" r="46" fill="none" stroke="#64748B" stroke-width="1"/>
+                <line x1="0" y1="225" x2="600" y2="225" stroke="#334155" stroke-width="1"/>
+                <line x1="300" y1="0" x2="300" y2="450" stroke="#334155" stroke-width="1"/>
+              </svg>
+
+              <!-- Desktop Surface Copy -->
+              <div class="absolute inset-0 flex flex-col justify-between p-5 pointer-events-none">
+                <div class="flex justify-between items-start">
+                  <div class="text-[11px] font-mono text-slate-400 bg-slate-950/70 px-2.5 py-1 rounded border border-slate-800">
+                    SURFACE_SCREEN // 電腦螢幕表象層
+                  </div>
+                  <span id="gyro-status-badge" class="text-[10px] font-mono text-slate-400 bg-slate-950/70 px-2 py-1 rounded border border-slate-800">
+                    PARALLAX: POINTER / TOUCH
+                  </span>
+                </div>
+
+                <div class="my-auto text-center max-w-md mx-auto px-5 py-4 rounded-xl bg-slate-950/75 border border-slate-700/70 backdrop-blur-xs">
+                  <div class="text-[10px] font-mono text-slate-400 tracking-widest mb-1">SURFACE SLOGAN</div>
+                  <p class="text-base sm:text-xl font-bold text-slate-200 tracking-wide">
+                    「你所看見的，都是為你量身推薦的最佳畫面。」
+                  </p>
+                </div>
+
+                <div class="text-[11px] font-mono text-slate-400 flex justify-between">
+                  <span>移動游標 / 傾斜手機以產生 2.5D 視差</span>
+                  <span id="sim-parallax-readout">SHIFT: X 0px / Y 0px</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle Scanline Overlay -->
+            <div class="absolute inset-0 scanlines opacity-30 pointer-events-none"></div>
+
+            <!-- LAYER 1: 2.5D PARALLAX FLOATING SIGNAL NODES (4 Decodable Layers) -->
+            <div id="ar-25d-world" class="absolute inset-0 pointer-events-none">
+              <!-- Depth Frame -->
+              <div id="parallax-depth-frame" class="absolute inset-5 border border-cyanGlow/25 rounded-2xl transition-transform duration-75 ease-out"></div>
+
+              <!-- NODE 1 (Target Depth: 20cm) - Fragment A (Efficiency) -->
+              <div id="node-wrapper-0" class="absolute top-12 left-4 sm:left-7 w-[225px] sm:w-[255px] pointer-events-auto transition-transform duration-75 ease-out">
+                <div id="node-card-0" onclick="tryUnlockNode(0)" class="cursor-pointer rounded-xl p-3 bg-slate-900/90 backdrop-blur-md border border-cyanGlow/50 shadow-cyan transition-all">
+                  <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                    <span class="text-cyanGlow font-bold">NODE_01 // 深度 20cm</span>
+                    <span id="node-focus-0" class="px-1.5 py-0.5 rounded bg-slate-800 text-amberGlow">失焦中</span>
+                  </div>
+                  <div id="node-mask-0" class="space-y-1">
+                    <p class="text-xs font-mono text-slate-300">░░░ 演算法便利層 ░░░</p>
+                    <p class="text-[11px] text-slate-400">調校焦距至 20cm 後點擊消散遮罩</p>
+                  </div>
+                  <div id="node-content-0" class="hidden space-y-1">
+                    <div class="text-[10px] font-mono text-cyanGlow">碎片 A｜肯定數位效率的視角</div>
+                    <p class="text-xs text-slate-100 leading-relaxed">
+                      「介面替我們摺疊了複雜的世界，讓我們在幾秒內就能觸及遠方——這份流暢本身，正是現代生活得以運轉的奇蹟。」
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NODE 2 (Target Depth: 45cm) - Fragment B (Filter Wall) -->
+              <div id="node-wrapper-1" class="absolute top-12 right-4 sm:right-7 w-[225px] sm:w-[255px] pointer-events-auto transition-transform duration-75 ease-out">
+                <div id="node-card-1" onclick="tryUnlockNode(1)" class="cursor-pointer rounded-xl p-3 bg-slate-900/90 backdrop-blur-md border border-amberGlow/50 shadow-amber transition-all">
+                  <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                    <span class="text-amberGlow font-bold">NODE_02 // 深度 45cm</span>
+                    <span id="node-focus-1" class="px-1.5 py-0.5 rounded bg-slate-800 text-amberGlow">失焦中</span>
+                  </div>
+                  <div id="node-mask-1" class="space-y-1">
+                    <p class="text-xs font-mono text-slate-300">▓▓▓ 溫柔圍牆雜訊 ▓▓▓</p>
+                    <p class="text-[11px] text-slate-400">調校焦距至 45cm 後點擊消散遮罩</p>
+                  </div>
+                  <div id="node-content-1" class="hidden space-y-1">
+                    <div class="text-[10px] font-mono text-amberGlow">碎片 B｜反思資訊過濾的視角</div>
+                    <p class="text-xs text-slate-100 leading-relaxed">
+                      「當每一個介面都只呈現你習慣認同的切面，平滑無阻的螢幕，是否也成了讓我們停止提問的溫柔圍牆？」
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NODE 3 (Target Depth: 70cm) - Script Reveal -->
+              <div id="node-wrapper-2" class="absolute bottom-12 left-4 sm:left-7 w-[225px] sm:w-[255px] pointer-events-auto transition-transform duration-75 ease-out">
+                <div id="node-card-2" onclick="tryUnlockNode(2)" class="cursor-pointer rounded-xl p-3 bg-slate-900/90 backdrop-blur-md border border-cyanGlow/50 shadow-cyan transition-all">
+                  <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                    <span class="text-cyanGlow font-bold">NODE_03 // 深度 70cm</span>
+                    <span id="node-focus-2" class="px-1.5 py-0.5 rounded bg-slate-800 text-amberGlow">失焦中</span>
+                  </div>
+                  <div id="node-mask-2" class="space-y-1">
+                    <p class="text-xs font-mono text-slate-300">███ 盲區過濾訊號 ███</p>
+                    <p class="text-[11px] text-slate-400">調校焦距至 70cm 後點擊消散遮罩</p>
+                  </div>
+                  <div id="node-content-2" class="hidden space-y-1">
+                    <div class="text-[10px] font-mono text-cyanGlow">碎片 C｜被省略的提問</div>
+                    <p class="text-xs text-slate-100 leading-relaxed">
+                      「演算法替你省下了尋找的時間，卻也悄悄替你決定了哪些問題永遠不會出現在視線裡。」
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NODE 4 (Target Depth: 90cm) - Dual-Screen Gaze -->
+              <div id="node-wrapper-3" class="absolute bottom-12 right-4 sm:right-7 w-[225px] sm:w-[255px] pointer-events-auto transition-transform duration-75 ease-out">
+                <div id="node-card-3" onclick="tryUnlockNode(3)" class="cursor-pointer rounded-xl p-3 bg-slate-900/90 backdrop-blur-md border border-amberGlow/50 shadow-amber transition-all">
+                  <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                    <span class="text-amberGlow font-bold">NODE_04 // 深度 90cm</span>
+                    <span id="node-focus-3" class="px-1.5 py-0.5 rounded bg-slate-800 text-amberGlow">失焦中</span>
+                  </div>
+                  <div id="node-mask-3" class="space-y-1">
+                    <p class="text-xs font-mono text-slate-300">▒▒▒ 雙屏觀看慣性 ▒▒▒</p>
+                    <p class="text-[11px] text-slate-400">調校焦距至 90cm 後點擊消散遮罩</p>
+                  </div>
+                  <div id="node-content-3" class="hidden space-y-1">
+                    <div class="text-[10px] font-mono text-amberGlow">碎片 D｜觀看距離的選擇</div>
+                    <p class="text-xs text-slate-100 leading-relaxed">
+                      「真正決定我們與世界距離的，不是螢幕解析度，而是我們選擇如何去觀看眼前的介面。」
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Smartphone Viewfinder HUD Reticle -->
+            <div id="ar-hud-reticle" class="pointer-events-none absolute w-40 h-56 sm:w-48 sm:h-64 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-cyanGlow/60 flex flex-col justify-between p-2 transition-opacity duration-200" style="left: 50%; top: 50%;">
+              <div class="flex justify-between items-center text-[9px] font-mono text-cyanGlow bg-slate-950/80 px-2 py-0.5 rounded">
+                <span id="hud-mode-tag">SIM_LENS</span>
+                <span id="hud-depth-tag">Z: 20cm</span>
+              </div>
+              <div class="w-5 h-5 border border-cyanGlow/60 rounded-full mx-auto flex items-center justify-center">
+                <div class="w-1 h-1 bg-amberGlow rounded-full"></div>
+              </div>
+              <div class="text-[9px] font-mono text-center text-slate-200 bg-slate-950/80 px-2 py-0.5 rounded">
+                對焦並點擊發光訊號層
+              </div>
+            </div>
+
+            <!-- Camera Error / Permission Toast -->
+            <div id="camera-toast" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-md w-[92%] p-3 rounded-xl bg-amberGlow/20 border border-amberGlow text-xs text-amber-100 backdrop-blur-md text-center">
+              無法開啟實體相機（可能被瀏覽器阻擋或無鏡頭），已自動切換為「單屏透視備援模式（Touch-to-Reveal）」。
+            </div>
+          </div>
+
+          <!-- Z-Axis Focal Depth Slider Control Bar -->
+          <div class="p-4 rounded-xl bg-slate-900/95 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <div class="flex items-center gap-2">
+                <span class="text-cyanGlow font-bold">Z-AXIS 穿透焦距調校：</span>
+                <span id="focal-depth-display" class="px-2 py-0.5 rounded bg-slate-950 border border-cyanGlow/40 text-white font-bold">20 cm</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setFocalDepth(20)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyanGlow">20cm</button>
+                <button onclick="setFocalDepth(45)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amberGlow">45cm</button>
+                <button onclick="setFocalDepth(70)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyanGlow">70cm</button>
+                <button onclick="setFocalDepth(90)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amberGlow">90cm</button>
+              </div>
+            </div>
+            <input id="focal-slider" type="range" min="10" max="100" value="20" oninput="handleSliderInput(this.value)" class="w-full ar-slider" />
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>表象近景 (10cm)</span>
+              <span>滑動調校焦距，鎖定不同景深的 4 個訊號層</span>
+              <span>深層反問 (100cm)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Mission Progress & Interactive Reflection Pass Generator -->
+        <div class="lg:col-span-4 space-y-4">
+          <!-- Mission Status Panel -->
+          <div class="glass-panel rounded-2xl p-5 border border-slate-700/80 wireframe-box space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span class="text-[11px] font-mono text-cyanGlow">DECODING MISSION // 觀展解碼任務</span>
+                <h3 class="text-base font-bold text-white mt-0.5">穿透表象：解鎖 4 層隱藏觀點</h3>
+              </div>
+              <span id="mission-counter" class="text-sm font-mono font-bold px-3 py-1 rounded-lg bg-slate-900 border border-amberGlow/40 text-amberGlow">
+                0 / 4
+              </span>
+            </div>
+
+            <!-- 4 Node Checklist -->
+            <div class="space-y-2 text-xs">
+              <div id="mission-item-0" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300">01. 數位效率視角（焦距 ~20cm）</span>
+                <span class="font-mono text-slate-500">待解鎖</span>
+              </div>
+              <div id="mission-item-1" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300">02. 資訊過濾圍牆（焦距 ~45cm）</span>
+                <span class="font-mono text-slate-500">待解鎖</span>
+              </div>
+              <div id="mission-item-2" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300">03. 被省略的提問（焦距 ~70cm）</span>
+                <span class="font-mono text-slate-500">待解鎖</span>
+              </div>
+              <div id="mission-item-3" class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300">04. 觀看距離選擇（焦距 ~90cm）</span>
+                <span class="font-mono text-slate-500">待解鎖</span>
+              </div>
+            </div>
+
+            <!-- Interactive Curatorial Reflection Pass (Unlocks at 4/4, or can preview) -->
+            <div id="reflection-pass-box" class="p-4 rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-cyanGlow/10 border border-slate-700 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono text-amberGlow font-bold">OPEN REFLECTION // 開放思辨回應卡</span>
+                <span id="pass-lock-tag" class="text-[10px] font-mono text-slate-400">解鎖全部 4 層後簽發</span>
+              </div>
+
+              <p class="text-xs text-slate-200 leading-relaxed font-medium">
+                「下一次滑動螢幕前，你想先看見便利，還是先看見被過濾掉的另一面？」
+              </p>
+
+              <!-- Stance Selector -->
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-mono text-slate-400 block">選擇你此刻的觀看立場：</label>
+                <div class="grid grid-cols-1 gap-1.5 text-xs">
+                  <button onclick="selectVisitorStance('A：擁抱流暢效率，但保持對演算法的自覺')" class="stance-btn text-left px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyanGlow/50 text-slate-300 transition">
+                    ● 擁抱流暢效率，但保持對演算法的自覺
+                  </button>
+                  <button onclick="selectVisitorStance('B：刻意打破同溫層，主動尋找被過濾的視角')" class="stance-btn text-left px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-amberGlow/50 text-slate-300 transition">
+                    ● 刻意打破同溫層，主動尋找被過濾的視角
+                  </button>
+                  <button onclick="selectVisitorStance('C：在便利與提問之間，重新校準雙螢幕距離')" class="stance-btn text-left px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyanGlow/50 text-slate-300 transition">
+                    ● 在便利與提問之間，重新校準雙螢幕距離
+                  </button>
+                </div>
+              </div>
+
+              <!-- Generated Exhibition Pass Output -->
+              <div id="visitor-pass-result" class="hidden p-3.5 rounded-xl bg-slate-950 border border-cyanGlow/60 space-y-1.5 shadow-cyan">
+                <div class="flex justify-between items-center text-[10px] font-mono text-cyanGlow">
+                  <span>EXHIBITION DECODER PASS</span>
+                  <span id="pass-timestamp">2026 // VERIFIED</span>
+                </div>
+                <div class="text-xs font-bold text-white" id="pass-stance-text"></div>
+                <div class="text-[11px] text-slate-400">《視線之外：雙屏穿透計畫》觀展思辨憑證</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual-Screen Usage Guide -->
+          <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+            <div class="font-mono text-cyanGlow font-bold">// 雙螢幕實機體驗玩法</div>
+            <p>1. <strong>電腦端</strong>點擊上方「展開電腦端辨識圖」，讓螢幕顯示高對比幾何網格。</p>
+            <p>2. <strong>手機端</strong>開啟同一網址並點擊「開啟真實相機 AR」，對準電腦螢幕並滑動焦距調校桿即可穿透表象！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TEASER VIDEO & 10-SECOND STORYBOARD SECTION               -->
+  <!-- ========================================================= -->
+  <section id="sec-video" class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-slate-800/80 bg-slate-950/50 relative">
+    <div class="max-w-7xl mx-auto space-y-10">
+      <!-- Section Header -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-l-4 border-amberGlow pl-4">
+        <div>
+          <div class="text-xs font-mono text-amberGlow tracking-widest uppercase">TEASER TRAILER // 10-SECOND CONCEPT VIDEO & STORYBOARD</div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">10 秒展件介紹前導短片與分鏡企畫</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300">片長：10.0s</span>
+          <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300">音訊：無配樂／純環境音＋SFX</span>
+          <span class="px-2.5 py-1 rounded bg-cyanGlow/10 border border-cyanGlow/30 text-cyanGlow">AI 概念預覽＋分鏡同步</span>
+        </div>
+      </div>
+
+      <!-- Video Player + Synced 4-Beat Timeline Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left 7 Cols: Video Frame & Local Upload Fallback -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-700/80 wireframe-box space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amberGlow animate-pulse"></span>
+                <span class="text-xs font-mono text-slate-200 font-semibold">TEASER_PREVIEW_10S.MP4</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="local-video-upload" class="cursor-pointer px-3 py-1 rounded-lg text-xs font-mono bg-amberGlow/15 hover:bg-amberGlow/25 text-amberGlow border border-amberGlow/40 transition flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span>載入下載的 MP4 影片</span>
+                </label>
+                <input id="local-video-upload" type="file" accept="video/*" class="hidden" onchange="handleLocalVideoUpload(event)" />
+              </div>
+            </div>
+
+            <!-- 16:9 Dual-Screen Framing Container -->
+            <div class="relative w-full aspect-video rounded-xl bg-[#060A12] border border-slate-700 overflow-hidden shadow-2xl">
+              <video
+                id="teaser-video-player"
+                class="w-full h-full object-cover"
+                src="./teaser.mp4"
+                controls
+                playsinline
+                loop
+              ></video>
+
+              <!-- Interactive Animated Storyboard Fallback -->
+              <div id="storyboard-fallback-stage" class="hidden absolute inset-0 bg-[#080C14] bg-grid-pattern flex flex-col justify-between p-5 sm:p-7 select-none">
+                <div class="flex items-center justify-between text-[11px] font-mono">
+                  <span class="px-2 py-0.5 rounded bg-amberGlow/20 text-amberGlow border border-amberGlow/30">動態分鏡預演模式（部署後放入 teaser.mp4 或點右上載入）</span>
+                  <span id="sb-fallback-timer" class="text-cyanGlow font-bold">00:00.0 / 00:10.0</span>
+                </div>
+
+                <div id="sb-fallback-visual" class="my-auto mx-auto max-w-md w-full p-5 rounded-xl bg-slate-900/90 border border-cyanGlow/40 text-center space-y-2 transition-all duration-300 shadow-cyan">
+                  <div id="sb-fallback-shot" class="text-[11px] font-mono text-cyanGlow">鏡位 01｜中近景過肩視角（00:00 – 02:50）</div>
+                  <p id="sb-fallback-caption" class="text-base sm:text-lg font-bold text-white">「你所看見的，都是為你量身推薦的最佳畫面。」</p>
+                  <div id="sb-fallback-sfx" class="text-xs font-mono text-slate-400">SFX：靜謐室內環境音＋手機離開桌面的輕微摩擦聲</div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <button onclick="toggleFallbackPlayback()" id="sb-fallback-play-btn" class="px-3.5 py-1.5 rounded-lg bg-cyanGlow text-slate-950 font-mono text-xs font-bold hover:bg-sky-300 transition">
+                    ▶ 播放 10 秒分鏡動態
+                  </button>
+                  <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="sb-fallback-progress" class="h-full bg-gradient-to-r from-cyanGlow to-amberGlow w-0 transition-all duration-100"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span id="video-status-note" class="font-mono text-[11px]">預設讀取 ./teaser.mp4（亦可點右上角載入本機 MP4 檔）</span>
+              <button onclick="toggleStoryboardFallbackMode()" id="toggle-sb-mode-btn" class="text-xs font-mono text-cyanGlow hover:underline">
+                切換動態分鏡預演
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: 4-Beat Interactive Timeline Scrubber -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="text-xs font-mono text-cyanGlow uppercase tracking-wider mb-1">
+            // 10 秒四段式節奏控制器（點擊跳轉時間軸）
+          </div>
+
+          <div onclick="seekTeaserBeat(0, 0)" id="beat-card-0" class="beat-card cursor-pointer p-4 rounded-xl bg-slate-900/90 border border-cyanGlow/60 transition-all hover:bg-slate-800/90">
+            <div class="flex items-center justify-between text-xs font-mono mb-1">
+              <span class="text-cyanGlow font-bold">00:00 – 02:50（2.5s）</span>
+              <span class="text-slate-400">01｜桌面起點：中近景過肩</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              昏暗書桌前，電腦顯示冷色調網格主視覺，手自然拿起桌上智慧型手機。螢幕顯示：「你所看見的，都是為你量身推薦的最佳畫面。」
+            </p>
+          </div>
+
+          <div onclick="seekTeaserBeat(2.5, 1)" id="beat-card-1" class="beat-card cursor-pointer p-4 rounded-xl bg-slate-900/90 border border-slate-800 transition-all hover:bg-slate-800/90">
+            <div class="flex items-center justify-between text-xs font-mono mb-1">
+              <span class="text-cyanGlow font-bold">02:50 – 06:00（3.1s）</span>
+              <span class="text-slate-400">02｜視差掃描：手機特寫平移</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              鏡頭鎖定錨點，浮現多層半透明毛玻璃遮罩，隨手部左右弧形平移產生 <strong class="text-white">2.5D 空間視差錯位</strong>，伴隨低頻數位鎖定音「嗡——」。
+            </p>
+          </div>
+
+          <div onclick="seekTeaserBeat(6.0, 2)" id="beat-card-2" class="beat-card cursor-pointer p-4 rounded-xl bg-slate-900/90 border border-slate-800 transition-all hover:bg-slate-800/90">
+            <div class="flex items-center justify-between text-xs font-mono mb-1">
+              <span class="text-amberGlow font-bold">06:00 – 08:50（2.5s）</span>
+              <span class="text-slate-400">03｜點擊消散：手指觸控互動</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              拇指點擊發光訊號點，遮罩清脆消散，浮現螢光青與琥珀色文字：「演算法替你決定了哪些問題永遠不會出現在視線裡。」
+            </p>
+          </div>
+
+          <div onclick="seekTeaserBeat(8.5, 3)" id="beat-card-3" class="beat-card cursor-pointer p-4 rounded-xl bg-slate-900/90 border border-slate-800 transition-all hover:bg-slate-800/90">
+            <div class="flex items-center justify-between text-xs font-mono mb-1">
+              <span class="text-amberGlow font-bold">08:50 – 10:00（1.5s）</span>
+              <span class="text-slate-400">04｜雙屏定格：微拉遠落版</span>
+            </div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              實體電腦邊框與手機懸浮文字同框，轉半透明黑底定格顯示《視線之外：雙屏穿透計畫》，音效驟停回歸 0.5 秒靜音留白。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Storyboard Table & 3 Shooting Guidelines -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 glass-panel rounded-2xl overflow-hidden border border-slate-800">
+          <div class="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-cyanGlow font-bold">完整 10 秒分鏡腳本表（STORYBOARD MATRIX）</span>
+            <span class="text-[11px] font-mono text-slate-400">9:16 直式 / 16:9 橫式雙適配</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900/60 text-slate-400 font-mono border-b border-slate-800">
+                <tr>
+                  <th class="py-3 px-4 whitespace-nowrap">時間軸</th>
+                  <th class="py-3 px-4 whitespace-nowrap">景別與運鏡</th>
+                  <th class="py-3 px-4">畫面內容（視覺層次）</th>
+                  <th class="py-3 px-4">字幕／螢幕文字</th>
+                  <th class="py-3 px-4">音效設計（SFX）</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                <tr class="hover:bg-slate-900/50">
+                  <td class="py-3 px-4 font-mono text-cyanGlow whitespace-nowrap">00:00 – 02:50<br/><span class="text-slate-500">(2.5 秒)</span></td>
+                  <td class="py-3 px-4 font-medium text-white">中近景（過肩視角）<br/><span class="text-slate-400">微幅推進</span></td>
+                  <td class="py-3 px-4 leading-relaxed">昏暗書桌前，電腦螢幕顯示冷色調幾何網格主視覺。一隻手自然拿起桌上的智慧型手機。</td>
+                  <td class="py-3 px-4 text-slate-200"><strong>電腦螢幕文字：</strong><br/>「你所看見的，都是為你量身推薦的最佳畫面。」</td>
+                  <td class="py-3 px-4 text-slate-400">靜謐室內環境音＋手機離開桌面的輕微摩擦聲。</td>
+                </tr>
+                <tr class="hover:bg-slate-900/50">
+                  <td class="py-3 px-4 font-mono text-cyanGlow whitespace-nowrap">02:50 – 06:00<br/><span class="text-slate-500">(3.1 秒)</span></td>
+                  <td class="py-3 px-4 font-medium text-white">特寫（聚焦手機螢幕）<br/><span class="text-slate-400">左右小幅度弧形平移</span></td>
+                  <td class="py-3 px-4 leading-relaxed">手機鏡頭對準電腦螢幕，瞬間鎖定錨點。浮現多層半透明毛玻璃遮罩，隨手機左右移動產生明顯 2.5D 空間視差錯位。</td>
+                  <td class="py-3 px-4 text-cyanGlow"><strong>浮動雜訊碎片：</strong><br/>「被過濾的視角...」</td>
+                  <td class="py-3 px-4 text-slate-400">低頻數位鎖定音「嗡——」＋細微光柵掃描聲。</td>
+                </tr>
+                <tr class="hover:bg-slate-900/50">
+                  <td class="py-3 px-4 font-mono text-amberGlow whitespace-nowrap">06:00 – 08:50<br/><span class="text-slate-500">(2.5 秒)</span></td>
+                  <td class="py-3 px-4 font-medium text-white">特寫（手指點擊互動）<br/><span class="text-slate-400">微幅拉近聚焦文字</span></td>
+                  <td class="py-3 px-4 leading-relaxed">拇指點擊手機螢幕發光訊號點，毛玻璃遮罩俐落消散，背後浮現高對比螢光青與琥珀色文字，與底層電腦螢幕重疊並存。</td>
+                  <td class="py-3 px-4 text-amberGlow"><strong>AR 揭露文字：</strong><br/>「演算法替你決定了哪些問題永遠不會出現在視線裡。」</td>
+                  <td class="py-3 px-4 text-slate-400">清脆的玻璃消散聲「咔噠／唰——」。</td>
+                </tr>
+                <tr class="hover:bg-slate-900/50">
+                  <td class="py-3 px-4 font-mono text-amberGlow whitespace-nowrap">08:50 – 10:00<br/><span class="text-slate-500">(1.5 秒)</span></td>
+                  <td class="py-3 px-4 font-medium text-white">微拉遠（雙屏同框）<br/><span class="text-slate-400">畫面微暗壓片尾字卡</span></td>
+                  <td class="py-3 px-4 leading-relaxed">同時看見實體電腦邊框、手機螢幕內的懸浮文字，畫面轉為半透明黑底定格，顯示作品標題與掃碼提示。</td>
+                  <td class="py-3 px-4 text-white"><strong>主標題：</strong><br/>《視線之外：雙屏穿透計畫》<br/><span class="text-slate-400">（舉起手機，穿透眼前的螢幕）</span></td>
+                  <td class="py-3 px-4 text-slate-400">音效驟停，回歸 0.5 秒極簡靜音留白。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 glass-panel rounded-2xl p-5 sm:p-6 space-y-4 border border-slate-800">
+          <div class="text-xs font-mono text-amberGlow font-bold border-b border-slate-800 pb-2.5">
+            拍攝與後製執行重點（PRODUCTION NOTES）
+          </div>
+          <div class="space-y-3 text-xs leading-relaxed">
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <div class="font-bold text-white flex items-center gap-1.5">
+                <span class="text-cyanGlow font-mono">01.</span> 真實光線控制（避免反光穿幫）
+              </div>
+              <p class="text-slate-300">
+                拍攝時關閉書桌正上方強光，將電腦螢幕亮度調至約 60%～70%，手機曝光微幅鎖定，確保能同時拍清楚電腦網格，又不產生嚴重鏡面反光或摩爾紋。
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <div class="font-bold text-white flex items-center gap-1.5">
+                <span class="text-cyanGlow font-mono">02.</span> 強化「視差」體感
+              </div>
+              <p class="text-slate-300">
+                在 02:50～06:00 段落，持手機的手部移動幅度不需過大，約左右平移 10～15 公分即可，重點是讓觀眾一眼看出「手機圖層與電腦螢幕有前後景深距離」。
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+              <div class="font-bold text-white flex items-center gap-1.5">
+                <span class="text-amberGlow font-mono">03.</span> 字卡停留時間精簡
+              </div>
+              <p class="text-slate-300">
+                10 秒影片節奏極快，單幕字幕不超過 22 個字，並集中在畫面中央視覺焦點區，確保觀眾在 2.5 秒內能一掃而過。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT CONTAINER: ALL 15 CURATORIAL PROPOSAL CHAPTERS -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-24">
+
+    <!-- ========================================================= -->
+    <!-- SECTION 1: 策展概念與命題 (Chapters 02 - 04)               -->
+    <!-- ========================================================= -->
+    <section id="sec-1" class="scroll-mt-24 space-y-10">
+      <div class="border-l-4 border-cyanGlow pl-4">
+        <div class="text-xs font-mono text-cyanGlow tracking-widest uppercase">PART 01 // CURATORIAL CONCEPT & PROPOSITION</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">策展概念與核心命題（Ch. 02 — 04）</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Chapter 02 -->
+        <article id="ch-02" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">02｜偏好與創作起點</span>
+            <span class="text-xs font-mono text-slate-500">CREATIVE DNA</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">觀眾參與 × 議題思辨，交叉場域探索與記憶敘事</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            我選擇<strong class="text-cyanGlow">「觀眾參與 × 議題思辨」</strong>作為主要策展路徑，並將它與我在 Creative DNA 測驗中偏好的<strong class="text-white">「場域探索」</strong>及<strong class="text-white">「記憶敘事」</strong>線索進行交叉。
+          </p>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            在問卷情境中，讓我特別有感的是<span class="text-amberGlow">「作品讓哪個原本理所當然的想法產生疑問」</span>與<span class="text-amberGlow">「讓觀眾決定哪些元素能留下來」</span>。我認為單向瀏覽的線上展覽容易讓觀眾陷入被動滑動、看過即忘的狀態，因此我希望透過 WebAR 互動機制，讓觀眾不只是「看一張網頁圖片」，而是親自舉起手機掃描、調整視角並點擊揭露遮罩，自主決定資訊揭露的順序與觀看深度，成為觸發思辨內容的一部分。
+          </p>
+        </article>
+
+        <!-- Chapter 03 -->
+        <article id="ch-03" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-7 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">03｜觀察與策展動機</span>
+            <span class="text-xs font-mono text-slate-500">DESKTOP HABIT</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">在兩個發光平面之間來回切換的日常慣性</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            在日常於書桌、教室或咖啡廳使用電腦工作與瀏覽網頁時，我常觀察到自己與身邊同學都有一個高度重複的習慣：即使眼睛正盯著電腦螢幕，手還是會不自覺地拿起手機滑動。我們的注意力每天在兩個發光的平面之間來回切換，卻極少停下來意識到「自己正透過螢幕觀看世界」這件事本身。
+          </p>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            這個具體的個人桌面經驗成為我的策展動機：我不想將手機單純視為讓人分心的干擾源，而是想直接利用<strong class="text-white">「坐在電腦前拿起手機」</strong>這個最熟悉的日常動作，設計一場雙螢幕線上 AR 展覽，將手機鏡頭轉譯為穿透電腦平面表象的探索工具，邀請觀眾重新審視日常的數位觀看慣性。
+          </p>
+        </article>
+      </div>
+
+      <!-- Chapter 04: Core Proposition & Script Showcase -->
+      <article id="ch-04" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 wireframe-box space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">04｜核心策展命題</span>
+          <span class="text-xs font-mono text-slate-400">CORE PROPOSITION & SCRIPT</span>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-xl bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900 border-l-4 border-amberGlow">
+          <div class="text-xs font-mono text-amberGlow mb-2">// 一句白話核心提問</div>
+          <blockquote class="text-lg sm:text-2xl font-bold text-white leading-snug">
+            「當我們每天盯著電腦與手機螢幕時，我們究竟是看清了世界，還是被困在平面表象裡，錯過了視線之外的另一面？」
+          </blockquote>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-4 text-sm text-slate-300 leading-relaxed">
+            <p>
+              現代人每天都在雙螢幕之間切換，演算法與數位介面替我們過濾了資訊，卻也在無形中築起一道高牆，讓我們習慣快速瀏覽而忽略背後的脈絡。這件作品並不是要否定科技的便利，而是想提出一個反問：如果我們利用日常最熟悉的「拿起手機對準電腦螢幕」動作，不再是為了分心滑社群，而是作為一種穿透表象的探索儀式，我們的觀看方式會不會因此改變？
+            </p>
+            <p>
+              在策展設計上，我延續「觀眾參與 × 議題思辨」的核心，刻意不在電腦網頁上直接攤開所有文字，而是將對照觀點藏進 AR 虛擬圖層裡。觀眾必須在電腦螢幕前移動手機、調整視角並點擊觸發，才能撥開表象遮罩。我希望透過這種「需要雙手參與才能看見」的過程，讓觀眾意識到：真正決定我們與世界距離的，是我們選擇如何去觀看眼前的介面。
+            </p>
+          </div>
+
+          <div class="lg:col-span-5 rounded-xl bg-slate-950/90 border border-slate-800 p-5 space-y-4">
+            <div class="text-xs font-mono text-cyanGlow border-b border-slate-800 pb-2 flex items-center justify-between">
+              <span>【具體內容腳本示例】</span>
+              <span>SCRIPT_V1.0</span>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                <div class="text-[11px] font-mono text-slate-400 mb-1">01. 電腦螢幕表象文案</div>
+                <p class="text-sm text-slate-200 font-medium">「你所看見的，都是為你量身推薦的最佳畫面。」</p>
+              </div>
+
+              <div class="p-3 rounded-lg bg-cyanGlow/5 border border-cyanGlow/30">
+                <div class="text-[11px] font-mono text-cyanGlow mb-1">02. AR 揭露文字碎片</div>
+                <p class="text-sm text-white">「演算法替你省下了尋找的時間，卻也悄悄替你決定了哪些問題永遠不會出現在視線裡。」</p>
+              </div>
+
+              <div class="p-3 rounded-lg bg-amberGlow/5 border border-amberGlow/30">
+                <div class="text-[11px] font-mono text-amberGlow mb-1">03. 留給觀眾的開放反問</div>
+                <p class="text-sm text-white">「下一次滑動螢幕前，你想先看見便利，還是先看見被過濾掉的另一面？」</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 2: 跨媒材轉譯與 2.5D 規則 (Chapters 05 - 06)        -->
+    <!-- ========================================================= -->
+    <section id="sec-2" class="scroll-mt-24 space-y-10">
+      <div class="border-l-4 border-amberGlow pl-4">
+        <div class="text-xs font-mono text-amberGlow tracking-widest uppercase">PART 02 // TRANSMEDIA INTEGRATION & 2.5D RULES</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">本學期作品整合與虛擬世界規則（Ch. 05 — 06）</h2>
+      </div>
+
+      <!-- Chapter 05 -->
+      <article id="ch-05" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">05｜本學期作品整合</span>
+          <span class="text-xs font-mono text-slate-400">COURSE INTEGRATION</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-cyanGlow">1. 作品名稱與課程關聯</div>
+            <h4 class="text-base font-bold text-white">期末線上策展全新製作</h4>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              本次展出的全新作品名為《視線之外》（副標：雙屏穿透計畫），無既有原作連結。主要延續本學期「跨媒材生成藝術」課程所學的<strong class="text-white">生成式 AI 視覺設計</strong>、<strong class="text-white">2.5D 空間視差圖層設計</strong>與 <strong class="text-white">WebAR 圖像追蹤互動技術</strong>作為核心媒材。
+            </p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <div class="text-xs font-mono text-amberGlow">2. 保留與改變（課堂練習對照）</div>
+            <div class="space-y-2.5 text-sm">
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                <span class="text-xs font-mono text-emerald-400 block mb-0.5">● 保留的部分</span>
+                <p class="text-slate-300 text-xs leading-relaxed">沿用「AI 生成影像工作流」與「WebAR 圖像辨識錨定技術」（過去多為單張生成或疊加單一靜態物件技術測試）。</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-cyanGlow/30">
+                <span class="text-xs font-mono text-cyanGlow block mb-0.5">▲ 改變的部分</span>
+                <p class="text-slate-300 text-xs leading-relaxed">跳脫單向技術驗證，轉化為「電腦螢幕＋手機鏡頭」雙螢幕結構；捨棄高算力 3D 模型，拆解為多層半透明 2.5D PNG 圖層，加入「視角平移視差」與「點擊消散毛玻璃遮罩」雙重互動。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+            <div class="text-xs font-mono text-cyanGlow">3. 創作與轉譯理由</div>
+            <h4 class="text-base font-bold text-white">把分心工具轉譯為穿透放大鏡</h4>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              為了扣緊「觀眾參與 × 議題思辨」的策展主軸，這件新作刻意把手機鏡頭從「讓人分心的工具」轉譯為「穿透電腦螢幕的放大鏡」。觀眾必須在電腦前主動舉起手機掃描、微調角度並點擊訊號碎片，才能揭開隱藏在冷靜介面背後的對照觀點，讓課堂所學真正服務於日常數位反思。
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Chapter 06 -->
+      <article id="ch-06" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">06｜虛擬世界與內容</span>
+          <span class="text-xs font-mono text-slate-400">2.5D LAYERS & DUAL PERSPECTIVES</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold text-white">1. 觀眾將看見的事物</h3>
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+              <div class="text-xs font-mono text-slate-400">DESKTOP // 電腦螢幕上的觸發影像（底層表象）</div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                觀眾在線上展網頁看到的是一張由生成式 AI 製作的<strong class="text-white">冷色調幾何網格平面主視覺</strong>，並嵌入一句可獨立閱讀的表象標語，作為手機 AR 鏡頭辨識的基準圖像。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-cyanGlow/30 space-y-2">
+              <div class="text-xs font-mono text-cyanGlow">MOBILE AR // 手機鏡頭裡的虛擬內容（2.5D 懸浮圖層與文字）</div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                以輕量化的<strong class="text-white">「多層次半透明 2D 影像（PNG 圖層）」</strong>與<strong class="text-white">「動態文字碎片」</strong>構成。當手機對準電腦螢幕時，螢幕前方會浮現前後錯落的半透明毛玻璃視窗、雜訊遮罩，以及隱藏在表象背後的對照觀點文字，形成宛如穿透多層濾鏡的 2.5D 景深效果。
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold text-white">2. 虛擬世界的運作與變化規則（雙螢幕互動邏輯）</h3>
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
+              <div>
+                <span class="text-xs font-mono text-cyanGlow">規則一：鏡頭角度決定視差與遮蔽（空間探索規則）</span>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                  多層虛擬影像依照前後景深（Z 軸距離）排列在電腦螢幕前方。當觀眾左右移動手機或改變傾斜角度時，前後圖層會產生明顯的「空間視差（Parallax）」位移——原本被前方表象圖層擋住的局部線索，會隨著視角偏移而露出來。
+                </p>
+              </div>
+              <div class="pt-3 border-t border-slate-800">
+                <span class="text-xs font-mono text-amberGlow">規則二：點擊揭露多元觀點，而非宣稱單一真理（變化規則）</span>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                  虛擬層預設覆蓋模擬演算法過濾的「雜訊／毛玻璃濾鏡」。點擊訊號點後遮罩消散，並置不同立場的文字碎片，讓觀眾自行權衡而非給出標準答案：
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                  <div class="p-3 rounded-lg bg-cyanGlow/5 border border-cyanGlow/30">
+                    <div class="text-[11px] font-mono text-cyanGlow mb-1">碎片 A（肯定數位效率）</div>
+                    <p class="text-xs text-slate-200 leading-relaxed">「介面替我們摺疊了複雜的世界，讓我們在幾秒內就能觸及遠方——這份流暢本身，正是現代生活得以運轉的奇蹟。」</p>
+                  </div>
+                  <div class="p-3 rounded-lg bg-amberGlow/5 border border-amberGlow/30">
+                    <div class="text-[11px] font-mono text-amberGlow mb-1">碎片 B（反思資訊過濾）</div>
+                    <p class="text-xs text-slate-200 leading-relaxed">「當每一個介面都只呈現你習慣認同的切面，平滑無阻的螢幕，是否也成了讓我們停止提問的溫柔圍牆？」</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 3: 空間配置與觀眾體驗流 (Chapters 07 - 10)          -->
+    <!-- ========================================================= -->
+    <section id="sec-3" class="scroll-mt-24 space-y-10">
+      <div class="border-l-4 border-cyanGlow pl-4">
+        <div class="text-xs font-mono text-cyanGlow tracking-widest uppercase">PART 03 // SPATIAL SETUP & AUDIENCE JOURNEY</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">空間配置、觀眾角色與體驗流程（Ch. 07 — 10）</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Ch 07 -->
+        <article id="ch-07" class="scroll-mt-24 lg:col-span-7 glass-panel rounded-2xl p-6 sm:p-7 space-y-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">07｜真實空間與配置</span>
+            <span class="text-xs font-mono text-slate-500">INTIMATE DESKTOP SCALE</span>
+          </div>
+
+          <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+            <div>
+              <h4 class="font-bold text-white mb-1">1. 展演場域與空間適應性</h4>
+              <p>採用線上展覽形式，真實空間為觀眾日常最熟悉的<strong class="text-white">「電腦前個人桌面空間」</strong>（書桌、宿舍、教室座位或咖啡廳）。只要在室內光線均勻、避免螢幕嚴重鏡面反光的環境下，無論筆電或外接顯示器，都能隨時轉化為微型展演現場。</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div class="text-xs font-mono text-slate-400 mb-1">固定部分（實體載體與錨點）</div>
+                <p class="text-xs text-slate-300">桌面電腦螢幕為固定基座，全螢幕 AI 生成主視覺即為「AR 辨識圖」；角落配置 QR Code 引導手機開啟 WebAR。</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-cyanGlow/30">
+                <div class="text-xs font-mono text-cyanGlow mb-1">可移動部分（探索媒介與動作）</div>
+                <p class="text-xs text-slate-300">觀眾手持智慧型手機與上半身微幅移動，鏡頭內 2.5D 半透明圖層即時產生視差位移，宛如懸浮在螢幕前方。</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                <div class="text-xs text-slate-400">螢幕尺度</div>
+                <div class="text-sm sm:text-base font-bold text-white mt-0.5">13" — 27"</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                <div class="text-xs text-slate-400">觀看距離</div>
+                <div class="text-sm sm:text-base font-bold text-cyanGlow mt-0.5">40 — 60 cm</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                <div class="text-xs text-slate-400">虛擬景深舞台</div>
+                <div class="text-sm sm:text-base font-bold text-amberGlow mt-0.5">前方 5 — 15 cm</div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 text-xs space-y-1.5">
+              <div class="font-mono text-amberGlow">辨識圖設計原則 & 四步互動動線：</div>
+              <p class="text-slate-300">● <strong>辨識圖原則</strong>：高明暗對比、非對稱幾何輪廓與豐富紋理（避免大面積純黑或完全重複均勻網格，防特徵點混淆）。</p>
+              <p class="text-slate-300">● <strong>互動動線</strong>：① 電腦開網頁、手機掃 QR Code → ② 對準螢幕中央觸發 2.5D 圖層 → ③ 左右小幅度弧形平移與前後推拉觀察視差 → ④ 點擊訊號碎片消散遮罩閱讀。</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Ch 08 -->
+        <article id="ch-08" class="scroll-mt-24 lg:col-span-5 glass-panel rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">08｜觀眾與參與角色</span>
+              <span class="text-xs font-mono text-slate-500">DECODER & INTERPRETER</span>
+            </div>
+            <h3 class="text-xl font-bold text-white">從被動「觀看者」轉化為主動「解碼者與詮釋者」</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              為落實「觀眾參與 × 議題思辨」，作品設計了兩層開放式選擇，不預設所有人都必須接受同一結論：
+            </p>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div class="text-xs font-mono text-cyanGlow mb-1">層次一：選擇觀看的角度與深度</div>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  保留純觀看的成立空間——不開啟手機 AR 的觀眾，也能透過網頁主視覺獨立可讀的提問接收到第一層策展命題；舉起手機掃描者，則可自主決定揭開哪些圖層與閱讀順序。
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-amberGlow/30">
+                <div class="text-xs font-mono text-amberGlow mb-1">層次二：開放式的意義詮釋</div>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  揭開的虛擬圖層呈現立場彼此拉扯的片段觀點與反問，而非標準答案或說教結論。有人可能反思對螢幕的依賴，也有人認同科技效率平衡，每個人都能帶著自己的疑問離開。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400">
+            CORE PRINCIPLE: NO SINGLE TRUTH // OPEN REFLECTION
+          </div>
+        </article>
+      </div>
+
+      <!-- Chapter 09: Experience Flow + INTERACTIVE TRACKING STATE MACHINE SIMULATOR -->
+      <article id="ch-09" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">09｜觀眾體驗流程（7階段與狀態轉換）</span>
+          <span class="text-xs font-mono text-slate-400">EXPERIENCE FLOW & STATE MACHINE</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">01. 進入</div>
+            <p class="text-xs text-slate-300 leading-relaxed">電腦開啟網頁顯示全螢幕冷色調 AI 幾何主視覺與表象標語，手機掃描角落 QR Code。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">02. 權限提示</div>
+            <p class="text-xs text-slate-300 leading-relaxed">系統跳出相機授權提示，網頁同步引導：「開啟鏡頭，穿透眼前的電腦螢幕」。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">03. 等待與對準</div>
+            <p class="text-xs text-slate-300 leading-relaxed">點擊允許後顯示對準框提示：「請將手機鏡頭對準電腦螢幕中央」。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">04. 觀看與操作</div>
+            <p class="text-xs text-slate-300 leading-relaxed">鎖定辨識圖後 2.5D 遮罩浮現，平移手機觀察視差，主動點擊高亮訊號碎片。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-cyanGlow/10 border border-cyanGlow/40 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">05. 回饋與容錯</div>
+            <p class="text-xs text-slate-200 leading-relaxed">遮罩消散浮現螢光青／琥珀文字；具備 1.5s 短暫遺失與 3s 自動備援狀態機。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-amberGlow font-bold">06. 結束</div>
+            <p class="text-xs text-slate-300 leading-relaxed">所有訊號揭開後底部浮現總結開放反問（無計分），可自由截圖保存或關閉。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-amberGlow font-bold">07. 下一位開始</div>
+            <p class="text-xs text-slate-300 leading-relaxed">個人裝置獨立運作，進度僅存於當前瀏覽器記憶體，下一位掃碼即從完整遮罩重置。</p>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE STATE MACHINE TESTER -->
+        <div class="rounded-xl bg-slate-950/95 border border-slate-800 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-amberGlow">INTERACTIVE TESTER // 第 09 & 14 章統一追蹤狀態機模擬</span>
+              <h4 class="text-base font-bold text-white mt-0.5">點擊下方狀態按鈕，預覽手機 AR 端即時介面回饋</h4>
+            </div>
+            <span id="sm-badge" class="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">STATE: TRACKING_ACTIVE</span>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button onclick="setTrackingState('normal')" id="btn-sm-normal" class="sm-btn p-3 rounded-xl text-left border border-cyanGlow bg-cyanGlow/15 text-white transition">
+              <div class="text-xs font-mono text-cyanGlow font-bold">① 正常追蹤狀態</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">錨點穩定鎖定中</div>
+            </button>
+            <button onclick="setTrackingState('lost15')" id="btn-sm-lost15" class="sm-btn p-3 rounded-xl text-left border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-slate-300 transition">
+              <div class="text-xs font-mono text-amberGlow font-bold">② 短暫遺失 (&lt; 1.5s)</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">鏡頭移開或短暫反光</div>
+            </button>
+            <button onclick="setTrackingState('lost30')" id="btn-sm-lost30" class="sm-btn p-3 rounded-xl text-left border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-slate-300 transition">
+              <div class="text-xs font-mono text-rose-400 font-bold">③ 持續遺失 (&gt; 3s)</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">自動切換固定懸浮備援</div>
+            </button>
+            <button onclick="setTrackingState('single')" id="btn-sm-single" class="sm-btn p-3 rounded-xl text-left border border-slate-800 bg-slate-900/80 hover:border-slate-600 text-slate-300 transition">
+              <div class="text-xs font-mono text-purple-400 font-bold">④ 無相機 / 單屏模式</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">拒開權限或單手機瀏覽</div>
+            </button>
+          </div>
+
+          <div id="sm-preview-box" class="p-4 rounded-xl bg-slate-900 border border-cyanGlow/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all">
+            <div class="space-y-1">
+              <div id="sm-hud-tag" class="inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-cyanGlow/20 text-cyanGlow">
+                正常空間錨定｜2.5D 視差運作中
+              </div>
+              <p id="sm-hud-msg" class="text-sm text-white font-medium">
+                虛擬圖層精準懸浮於電腦螢幕前方 5–15cm，已解鎖進度即時暫存於瀏覽器記憶體。
+              </p>
+            </div>
+            <div id="sm-hud-visual" class="shrink-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-cyanGlow">
+              [PARALLAX: ON] [PROGRESS: SAVED]
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Chapter 10: AR Creative Contribution -->
+      <article id="ch-10" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">10｜AR 的創作貢獻</span>
+          <span class="text-xs font-mono text-slate-400">PHYSICAL-VIRTUAL COEXISTENCE</span>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-lg font-bold text-white">1. 選擇後的結果仍緊扣眼前實體物件（電腦螢幕）</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            當觀眾點擊訊號點、消散虛擬遮罩後，浮現的 2.5D 文字與圖層並不會脫離現場，而是精準錨定在「眼前電腦螢幕」的實體邊框與發光平面之上。實體電腦螢幕上冷靜的網格圖像依然作為底層背景透出來，與浮在半空中的高亮文字形成前後層次，讓「表象」與「被忽略的觀點」在同一個物理視線軸線上並存。
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-white mb-3">2. 兩種展示安排的設計假設與比較計畫</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2.5 opacity-85">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">安排 A（對照組）</span>
+                <span class="text-xs font-mono text-slate-500">純網頁點擊 / 脫離實體螢幕版</span>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                若觀眾只是在電腦網頁上用滑鼠點擊看圖，或掃碼後直接跳轉成不需對準螢幕的純手機頁面，作品較容易被體驗為<strong class="text-slate-200">「另一個封閉的數位頁面」</strong>，觀眾的注意力會停留在手機介面操作本身，較難意識到自己正凝視著電腦螢幕這個物理載體。
+              </p>
+            </div>
+
+            <div class="p-5 rounded-xl bg-cyanGlow/5 border border-cyanGlow/40 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyanGlow/20 text-cyanGlow">安排 B（本作品採用）</span>
+                <span class="text-xs font-mono text-cyanGlow">雙螢幕空間錨定 WebAR</span>
+              </div>
+              <p class="text-sm text-slate-200 leading-relaxed">
+                透過手機鏡頭對準實體電腦螢幕，觀眾在操作時會同時看見<strong class="text-white">「真實的電腦邊框、桌面環境」</strong>與<strong class="text-cyanGlow">「懸浮在螢幕前方的虛擬圖層」</strong>。把日常最習慣的雙螢幕動作轉化為物理空間視差探索，讓反思直接發生在每天盯著看的螢幕載體上。（將於第二週實機測試透過實拍與訪談驗證）
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 4: 視覺媒材與 Vibe Coding 架構 (Chapters 11 - 12)   -->
+    <!-- ========================================================= -->
+    <section id="sec-4" class="scroll-mt-24 space-y-10">
+      <div class="border-l-4 border-amberGlow pl-4">
+        <div class="text-xs font-mono text-amberGlow tracking-widest uppercase">PART 04 // VISUAL DIRECTION & VIBE CODING ARCHITECTURE</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">視覺媒材方向與技術開發規劃（Ch. 11 — 12）</h2>
+      </div>
+
+      <!-- Chapter 11 -->
+      <article id="ch-11" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">11｜視覺與媒材方向</span>
+          <span class="text-xs font-mono text-slate-400">AESTHETICS & MEDIA SUBTRACTION</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+                <div class="text-xs font-mono text-cyanGlow">1. 造型與材質</div>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <strong>造型：</strong>電腦端為規律理性的「非對稱網格視窗與幾何框線」（演算法框架）；手機端為不規則「視覺碎片、光柵遮罩與動態文字塊」。<br/>
+                  <strong>材質：</strong>半透明毛玻璃（Glassmorphism）、螢幕掃描線（Scanline）與微雜訊透明圖層（PNG）。
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+                <div class="text-xs font-mono text-amberGlow">3. 視覺節奏</div>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  整體節奏刻意放慢：電腦網頁維持「靜止凝視」；手機掃描後隨手部移動產生流暢「視差滑動」；點擊訊號點時遮罩「俐落消散」，留出閱讀與思考的空白。
+                </p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <div class="text-xs font-mono text-slate-400">2. 色彩設定（冷靜表象 vs. 醒目揭露）</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-[#060A12] border border-slate-700">
+                  <div class="w-full h-6 rounded bg-[#1E293B] mb-1.5 border border-slate-600"></div>
+                  <div class="text-slate-300 font-bold">冷灰深藍</div>
+                  <div class="text-[10px] text-slate-500">表象底層基調</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-[#060A12] border border-slate-700">
+                  <div class="w-full h-6 rounded bg-gradient-to-r from-black to-slate-200 mb-1.5"></div>
+                  <div class="text-slate-300 font-bold">高對比黑白</div>
+                  <div class="text-[10px] text-slate-500">確保特徵點錨定</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-[#060A12] border border-cyanGlow/40">
+                  <div class="w-full h-6 rounded bg-[#22D3EE] mb-1.5 shadow-cyan"></div>
+                  <div class="text-cyanGlow font-bold">螢光青 Cyan</div>
+                  <div class="text-[10px] text-slate-400">#22D3EE 思辨揭露</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-[#060A12] border border-amberGlow/40">
+                  <div class="w-full h-6 rounded bg-[#F59E0B] mb-1.5 shadow-amber"></div>
+                  <div class="text-amberGlow font-bold">琥珀光 Amber</div>
+                  <div class="text-[10px] text-slate-400">#F59E0B 反問亮點</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+              <div class="text-xs font-mono text-cyanGlow">4. 有理由的媒材減法</div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <li><strong class="text-white">● 不採用複雜 3D 模型：</strong>考量多種手機瀏覽器運行效能，並扣合「撥開平面表象」概念，改以輕量化 2.5D 多層透明圖達成空間感。</li>
+                <li><strong class="text-white">● 捨棄背景音樂（維持靜音探索）：</strong>觀眾在日常桌面（書桌、宿舍、咖啡廳）看展，讓現場環境音自然融入，將專注力集中在雙手移動與視覺變化。</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+              <div class="text-xs font-mono text-slate-400">5. 視覺參考與素材授權規劃</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                參考「光柵視差卡（Lenticular Print）」錯位顯影與 UI Wireframe 解構美學。所有圖像由本人使用付費授權生成式 AI 工具（Midjourney / Adobe Firefly）原創生成並後製為透明 PNG，產出後將於「素材來源與授權」附錄逐筆登錄提示詞與授權紀錄。
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Chapter 12 -->
+      <article id="ch-12" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">12｜AR 與 Vibe Coding 規劃</span>
+          <span class="text-xs font-mono text-slate-400">MINDAR.JS + STATIC HTTPS</span>
+        </div>
+
+        <div class="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+          <div class="text-xs font-mono text-cyanGlow">1 & 2. 雙端架構節點、訊號流與部署方式（無後端資料庫同步）</div>
+          <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+            <div class="md:col-span-4 p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-1.5">
+              <div class="text-xs font-mono text-slate-400">NODE_A // 電腦展示端</div>
+              <div class="text-sm font-bold text-white">靜態網頁 (HTML/CSS/JS)</div>
+              <p class="text-xs text-slate-300">全螢幕顯示 AI 幾何網格辨識圖、表象標語與啟動 QR Code。</p>
+            </div>
+
+            <div class="md:col-span-3 text-center space-y-1 py-2">
+              <div class="text-[11px] font-mono text-amberGlow">物理空間視覺辨識對接</div>
+              <div class="h-0.5 w-full bg-gradient-to-r from-slate-600 via-cyanGlow to-amberGlow"></div>
+              <div class="text-[10px] font-mono text-slate-400">Image Target (.mind)</div>
+            </div>
+
+            <div class="md:col-span-4 p-4 rounded-xl bg-slate-900 border border-cyanGlow/40 space-y-1.5">
+              <div class="text-xs font-mono text-cyanGlow">NODE_B // 手機 WebAR 端</div>
+              <div class="text-sm font-bold text-white">MindAR.js + 2.5D 視差引擎</div>
+              <p class="text-xs text-slate-300">getUserMedia 相機串流 → 辨識特徵點 → 計算 Z 軸視差 → Touch 觸控消散遮罩 (isUnlocked / trackingState)。</p>
+            </div>
+          </div>
+          <div class="text-xs font-mono text-slate-400 pt-1">
+            部署平台：GitHub Pages / Vercel（支援 HTTPS 加密連線以正常呼叫手機相機權限）
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-base font-bold text-white mb-3">3. 開發與驗證項目狀態區分</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2">
+              <div class="text-xs font-mono text-emerald-400 font-bold">● 已完成設計決策（尚未實機驗證）</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                確立捨棄高算力 3D 模型、改採「多層透明 PNG 疊加 2.5D 視差」輕量化路線，以及雙端純靜態網頁架構（※ 註：目前尚無實機測試紀錄，性能指標均列為待驗證）。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-cyanGlow/5 border border-cyanGlow/30 space-y-2">
+              <div class="text-xs font-mono text-cyanGlow font-bold">▲ 需開發（Vibe Coding 實作重點）</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                編譯辨識圖特徵檔（.mind）、撰寫 2.5D 圖層 Z 軸視差位移邏輯、製作點擊消散遮罩動畫、實作 1.5s／3s 追蹤狀態機，以及無相機時的單屏透視備援介面。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amberGlow/5 border border-amberGlow/30 space-y-2">
+              <div class="text-xs font-mono text-amberGlow font-bold">■ 待測試（實機驗收項目）</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                於 iOS（Safari）與 Android（Chrome）各至少 1 支實機＋13" 筆電與 24" 外接螢幕實測：<br/>
+                ① 首次對準鎖定 &lt; 2.5 秒<br/>
+                ② Slow 3G 模擬載入 &lt; 3 秒<br/>
+                ③ 連續操作 3 分鐘 ≥ 30 FPS 與反光干擾評估
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 5: 執行進度、備援與驗收 (Chapters 13 - 15)          -->
+    <!-- ========================================================= -->
+    <section id="sec-5" class="scroll-mt-24 space-y-10">
+      <div class="border-l-4 border-cyanGlow pl-4">
+        <div class="text-xs font-mono text-cyanGlow tracking-widest uppercase">PART 05 // ROADMAP, CONTINGENCY & DELIVERABLES</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">三週進度、失敗備援與展出驗收（Ch. 13 — 15）</h2>
+      </div>
+
+      <!-- Chapter 13 -->
+      <article id="ch-13" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">13｜三週進度與資源</span>
+          <span class="text-xs font-mono text-slate-400">SOLO EXECUTION & SCOPE CONTROL</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+            <span class="font-mono text-cyanGlow block mb-1">執行人力</span>
+            <span class="text-slate-300">個人獨立製作（策展文案、AI 視覺生成、Vibe Coding 前端整合與實機測試）。</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+            <span class="font-mono text-cyanGlow block mb-1">硬體設備</span>
+            <span class="text-slate-300">個人筆電與外接顯示器（開發機＋電腦端螢幕）、智慧型手機（實機掃描測試）。</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+            <span class="font-mono text-cyanGlow block mb-1">軟體與素材資源</span>
+            <span class="text-slate-300">生成式 AI 繪圖工具、AI 程式協作工具（Vibe Coding）、免費 HTTPS 靜態空間（GitHub Pages / Vercel）。</span>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectWeek(1)" id="week-tab-1" class="week-tab px-4 py-2 rounded-xl text-xs font-mono font-bold bg-cyanGlow text-slate-950 transition">WEEK 01｜最小原型 MVP 與辨識度檢核</button>
+            <button onclick="selectWeek(2)" id="week-tab-2" class="week-tab px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">WEEK 02｜完整互動整合與容錯調校</button>
+            <button onclick="selectWeek(3)" id="week-tab-3" class="week-tab px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">WEEK 03｜線上布展與觀眾試玩驗收</button>
+          </div>
+
+          <div id="week-panel-1" class="week-panel p-5 rounded-xl bg-slate-950 border border-cyanGlow/40 space-y-3">
+            <div class="text-sm font-bold text-white">第一週任務：完成電腦端主視覺（辨識圖）與 3 張核心 2.5D 透明圖層製作；透過 Vibe Coding 產出基礎 WebAR 網頁。</div>
+            <div class="p-3.5 rounded-lg bg-amberGlow/10 border border-amberGlow/40 text-xs text-slate-200 leading-relaxed">
+              <strong class="text-amberGlow font-mono">【第一週檢核門檻】</strong> 若在一般室內光線下連續 3 次測試皆發生鎖定超過 3 秒或嚴重抖動（受螢幕摩爾紋干擾），第二週立即調整辨識圖高對比邊框設計，或提高手動視差備援模式的入口權重。
+            </div>
+          </div>
+
+          <div id="week-panel-2" class="week-panel hidden p-5 rounded-xl bg-slate-950 border border-cyanGlow/40 space-y-2">
+            <div class="text-sm font-bold text-white">第二週任務：完整互動整合與容錯調校</div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              加入訊號點點擊消散動畫、完整觀點文案與 1.5 秒／3 秒追蹤狀態機；在不同光線與螢幕反光條件下進行多機實測，補齊單屏透視備援模式並記錄性能數據。
+            </p>
+          </div>
+
+          <div id="week-panel-3" class="week-panel hidden p-5 rounded-xl bg-slate-950 border border-cyanGlow/40 space-y-2">
+            <div class="text-sm font-bold text-white">第三週任務：線上布展與觀眾試玩驗收</div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              優化電腦端與手機端 UI 排版，發布正式線上展覽網址；邀請至少 5 位同學或親友進行雙螢幕體驗、收集試玩紀錄表，並完成 60 秒紀錄影片剪輯。
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <h4 class="text-sm font-bold text-white mb-3">3. 刪減功能的優先順序（由最先捨棄到核心保留）</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+              <span class="font-mono text-slate-500 block mb-1">01. 第一順位刪減（已決策）</span>
+              <strong class="text-slate-300 block mb-1">複雜 3D 模型與即時光影運算</strong>
+              <span class="text-slate-400">避免手機算力不足導致卡頓或發熱。</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+              <span class="font-mono text-slate-500 block mb-1">02. 第二順位刪減</span>
+              <strong class="text-slate-300 block mb-1">背景配樂與點擊音效</strong>
+              <span class="text-slate-400">避免手機瀏覽器自動播放限制阻擋互動，也符合桌面靜音看展設定。</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+              <span class="font-mono text-slate-500 block mb-1">03. 第三順位刪減</span>
+              <strong class="text-slate-300 block mb-1">多結局分支統計與後端留言板</strong>
+              <span class="text-slate-400">避免過度複雜化程式碼與伺服器維護成本。</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cyanGlow/10 border border-cyanGlow/50">
+              <span class="font-mono text-cyanGlow block mb-1">04. 核心保留（絕不刪減）</span>
+              <strong class="text-white block mb-1">雙屏錨定 + 2.5D 遮罩 + 思辨循環</strong>
+              <span class="text-slate-200">電腦螢幕圖像辨識錨定、2.5D 雙層以上透明遮罩、點擊消散揭露對照觀點與開放提問。</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Chapter 14 -->
+      <article id="ch-14" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-amberGlow/10 text-amberGlow border border-amberGlow/30">14｜失敗情境與備援</span>
+          <span class="text-xs font-mono text-slate-400">NO "PLEASE REFRESH" FALLBACKS</span>
+        </div>
+
+        <p class="text-sm text-slate-300">
+          本作品不依賴「請觀眾重新整理網頁」作為唯一解法，針對實際展演可能發生的中斷情境設計以下三項主動備援方案（狀態轉換邏輯與第 09 章一致）：
+        </p>
+
+        <div class="space-y-4">
+          <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-base font-bold text-white">風險一：電腦螢幕反光或摩爾紋導致 AR 追蹤遺失</h4>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-amberGlow/15 text-amberGlow">反光／摩爾紋容錯</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong class="text-cyanGlow">● 對應方案：</strong>① 電腦端提供「防眩光高對比模式」切換鈕，一鍵加深背景暗部提升辨識率；② 手機端實作兩段式追蹤容錯：短暫遺失（1.5 秒內）暫時隱藏圖層並提示「請重新對準電腦螢幕」；持續遺失超過 3 秒（或主動點擊切換鈕），自動平滑過渡為「螢幕中央固定懸浮模式」，頂部顯示狀態標籤：「已切換為手動透視備援模式｜鏡頭重新對準螢幕即可恢復空間追蹤」。
+            </p>
+            <p class="text-xs text-slate-400 font-mono">
+              測試方法：在日光燈直射與全暗房間兩種環境下，分別測試霧面筆電與鏡面外接螢幕，確認傾斜 30～45 度掃描時的狀態切換與辨識率。
+            </p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-base font-bold text-white">風險二：相機權限被拒、不支援 WebAR，或觀眾手邊只有單一手機裝置</h4>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyanGlow/15 text-cyanGlow">Touch-to-Reveal 單屏備援</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong class="text-cyanGlow">● 對應方案：</strong>網頁載入時自動偵測相機權限與裝置環境。若拒絕相機授權、使用 LINE／IG 內建瀏覽器無法開啟相機，或直接用手機點開展覽網址（無電腦螢幕可掃描），系統自動啟動「單屏透視備援模式（Touch-to-Reveal Mode）」——直接在手機畫面疊合電腦主視覺與可滑動／點擊撥開的 2.5D 遮罩，頂部顯示提示條：「目前為單屏模擬體驗｜使用 Safari／Chrome 掃描電腦螢幕可開啟完整雙屏 AR 視差」。
+            </p>
+            <p class="text-xs text-slate-400 font-mono">
+              測試方法：手動關閉手機瀏覽器相機權限，並實測從通訊軟體內建瀏覽器點擊網址，驗證無報錯自動切換至備援介面。
+            </p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-base font-bold text-white">風險三：行動網路訊號微弱導致透明 PNG 圖層載入緩慢</h4>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">資源輕量化 &lt; 1.5MB</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <strong class="text-cyanGlow">● 對應方案：</strong>所有 2.5D 透明 PNG 圖層皆經無損壓縮（單張控制在 300KB 以內，總素材量低於 1.5MB），並採用「文字優先漸進式載入」——優先載入輕量 CSS 遮罩與隱藏觀點文字讓互動立即可用，裝飾性光柵圖層於背景非同步補齊。
+            </p>
+            <p class="text-xs text-slate-400 font-mono">
+              測試方法：開啟瀏覽器開發者工具（DevTools）限制網速為「Slow 3G」，實測從掃碼到可點擊互動的等待時間是否壓在 3 秒內。
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Chapter 15 -->
+      <article id="ch-15" class="scroll-mt-24 glass-panel rounded-2xl p-6 sm:p-8 wireframe-box space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyanGlow/10 text-cyanGlow border border-cyanGlow/30">15｜展出成果與驗收</span>
+          <span class="text-xs font-mono text-slate-400">6 DELIVERABLE EVIDENCES</span>
+        </div>
+
+        <p class="text-sm text-slate-300">
+          以下為本計畫預計交付之六項驗收證據（目前均為規劃中之待交付項目，將於三週實作與測試後逐一補齊於附錄）：
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">01. 作品網址（線上雙端體驗入口）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">部署於 HTTPS 的正式線上展覽網址（含電腦端主視覺與 QR Code 展示頁，以及手機端 WebAR 互動頁面），供教師與觀眾實地操作。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">02. 實機紀錄（側拍與性能數據）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">第三人稱視角側拍照片與短片（手持手機對準電腦螢幕產生視差、點擊消散遮罩），註明手機型號、螢幕尺寸、光線條件、首次對準耗時與 Slow 3G 載入秒數。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">03. 原作對照（設計演進與取捨）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">呈現「電腦螢幕 2D 原始 AI 網格主視覺」與「AR 揭露後完整 2.5D 隱藏圖層」前後對照圖；並附從高算力 3D 模型迭代為輕量 2.5D 透明圖層之架構比較。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-amberGlow/30 space-y-1.5">
+            <div class="text-xs font-mono text-amberGlow font-bold">04. 觀眾回饋（標準化試玩紀錄表）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">邀請至少 5 位同學或親友在真實桌面環境試玩，完整保留操作失敗或負面意見，依四個標準欄位如實記錄（見下方表格）。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">05. AI 共創決策（Prompt 與 Vibe Coding）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">整理生成式 AI 產出高辨識度主視覺的 Prompt 調整過程與授權來源，以及 Vibe Coding 實作 2.5D 視差演算法、1.5s／3s 狀態機與單屏備援之關鍵決策紀錄。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-mono text-cyanGlow font-bold">06. 60 秒紀錄影片（完整體驗精華剪輯）</div>
+            <p class="text-xs text-slate-300 leading-relaxed">前 15 秒個人桌面雙螢幕觀察提問 → 中間 30 秒實機演示手機掃描、視差探索與揭開對照觀點 → 最後 15 秒收錄受試者真實反應與核心策展命題。</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-amberGlow font-bold">標準化試玩紀錄表模板（預計收錄 ≥ 5 位受試者）</span>
+            <span class="text-[11px] font-mono text-slate-400">PLAYTEST LOG SCHEMA</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900/60 text-slate-400 font-mono border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-4">欄位 1：受試者裝置與螢幕環境</th>
+                  <th class="py-2.5 px-4">欄位 2：首次對準耗時與追蹤穩定度</th>
+                  <th class="py-2.5 px-4">欄位 3：操作卡點或界面困惑處</th>
+                  <th class="py-2.5 px-4">欄位 4：一句話開放解讀</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                <tr>
+                  <td class="py-3 px-4 font-mono text-[11px] text-slate-400">範例：iPhone 14 + 13 吋霧面筆電／室內日光燈</td>
+                  <td class="py-3 px-4 font-mono text-[11px] text-cyanGlow">範例：約 2 秒鎖定／傾斜時觸發 1 次備援提示</td>
+                  <td class="py-3 px-4 text-slate-300">範例：一開始沒發現訊號碎片可以點擊</td>
+                  <td class="py-3 px-4 text-amberGlow">範例：記錄受試者看展後對雙螢幕習慣的個人反思或不同意見</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/90 bg-slate-950/90 py-10 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div>
+        <span class="font-bold text-white">《視線之外：雙屏穿透計畫》</span>
+        <span class="mx-2 text-slate-600">|</span>
+        <span>跨媒材生成藝術期末線上 WebAR 策展提案與互動原型</span>
+      </div>
+      <div class="font-mono text-slate-500">
+        CURATORIAL PATH: AUDIENCE PARTICIPATION × CRITICAL DIALOGUE
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- INTERACTIVE JAVASCRIPT LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    // -----------------------------------------------------------
+    // 1. Scroll Progress Bar & Active Nav Pill Highlighting
+    // -----------------------------------------------------------
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      const progressBar = document.getElementById('scroll-progress');
+      if (progressBar) progressBar.style.width = progress + '%';
+
+      const sections = ['ar-playground', 'sec-video', 'sec-1', 'sec-2', 'sec-3', 'sec-4', 'sec-5'];
+      let current = '';
+      sections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && scrollTop >= el.offsetTop - 160) {
+          current = id;
+        }
+      });
+
+      document.querySelectorAll('.nav-pill').forEach(pill => {
+        if (pill.getAttribute('data-nav') === current) {
+          pill.classList.add('bg-slate-800', 'text-cyanGlow');
+        } else {
+          pill.classList.remove('bg-slate-800', 'text-cyanGlow');
+        }
+      });
+    });
+
+    function openChapterDrawer() {
+      const drawer = document.getElementById('chapter-drawer');
+      if (drawer) drawer.classList.remove('hidden');
+    }
+    function closeChapterDrawer() {
+      const drawer = document.getElementById('chapter-drawer');
+      if (drawer) drawer.classList.add('hidden');
+    }
+
+    function openFullscreenTarget() {
+      const modal = document.getElementById('fullscreen-target-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeFullscreenTarget() {
+      const modal = document.getElementById('fullscreen-target-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // -----------------------------------------------------------
+    // 2. Optional Web Audio API Synthesizer (Silent by Default)
+    // -----------------------------------------------------------
+    let sfxEnabled = false;
+    let audioCtx = null;
+
+    function toggleAudioSFX() {
+      sfxEnabled = !sfxEnabled;
+      const dot = document.getElementById('sfx-dot');
+      const label = document.getElementById('sfx-label');
+      if (sfxEnabled) {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-cyanGlow shadow-cyan';
+        if (label) label.textContent = '互動音效：開啟（演示模式）';
+        playTone(520, 0.08, 'sine');
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (label) label.textContent = '互動音效：靜音（預設）';
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine') {
+      if (!sfxEnabled || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // -----------------------------------------------------------
+    // 3. Playable Dual-Mode WebAR Stage (Live Camera + 2.5D Game)
+    // -----------------------------------------------------------
+    const arViewport = document.getElementById('ar-viewport');
+    const arCameraVideo = document.getElementById('ar-camera-video');
+    const simDesktopLayer = document.getElementById('sim-desktop-layer');
+    const simDesktopGrid = document.getElementById('sim-desktop-grid');
+    const arHudReticle = document.getElementById('ar-hud-reticle');
+    const parallaxReadout = document.getElementById('sim-parallax-readout');
+
+    let currentARMode = 'sim'; // 'sim' | 'camera'
+    let cameraStream = null;
+    let cameraFacingMode = 'environment'; // rear camera preferred for scanning PC screen
+    let isAntiGlare = false;
+    let currentFocalDepth = 20;
+
+    // 4 Decodable Nodes Config
+    const arNodes = [
+      { targetDepth: 20, unlocked: false, zFactor: -10 },
+      { targetDepth: 45, unlocked: false, zFactor: -18 },
+      { targetDepth: 70, unlocked: false, zFactor: -26 },
+      { targetDepth: 90, unlocked: false, zFactor: -34 }
+    ];
+
+    async function switchARMode(mode) {
+      const simBtn = document.getElementById('mode-sim-btn');
+      const camBtn = document.getElementById('mode-cam-btn');
+      const flipBtn = document.getElementById('flip-cam-btn');
+      const hudTag = document.getElementById('hud-mode-tag');
+      const toast = document.getElementById('camera-toast');
+
+      if (mode === 'camera') {
+        try {
+          if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+          }
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: cameraFacingMode },
+            audio: false
+          });
+          if (arCameraVideo) {
+            arCameraVideo.srcObject = cameraStream;
+            arCameraVideo.classList.remove('hidden');
+          }
+          if (simDesktopLayer) simDesktopLayer.classList.add('hidden');
+          if (flipBtn) flipBtn.classList.remove('hidden');
+          if (toast) toast.classList.add('hidden');
+          if (hudTag) hudTag.textContent = 'LIVE_WEBAR';
+
+          currentARMode = 'camera';
+          if (camBtn) camBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-cyanGlow text-slate-950 flex items-center gap-1.5 transition';
+          if (simBtn) simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition';
+
+          enableDeviceOrientationParallax();
+          playTone(660, 0.14, 'triangle');
+        } catch (err) {
+          // Graceful Fallback to Touch-to-Reveal Mode (Chapter 14 Risk 2)
+          if (toast) toast.classList.remove('hidden');
+          setTimeout(() => { if (toast) toast.classList.add('hidden'); }, 4500);
+          switchARMode('sim');
+        }
+      } else {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+        if (arCameraVideo) arCameraVideo.classList.add('hidden');
+        if (simDesktopLayer) simDesktopLayer.classList.remove('hidden');
+        if (flipBtn) flipBtn.classList.add('hidden');
+        if (hudTag) hudTag.textContent = 'SIM_LENS';
+
+        currentARMode = 'sim';
+        if (simBtn) simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-cyanGlow text-slate-950 transition';
+        if (camBtn) camBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-800 hover:bg-slate-700 text-cyanGlow border border-cyanGlow/40 flex items-center gap-1.5 transition';
+      }
+    }
+
+    function flipCameraFacing() {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      if (currentARMode === 'camera') {
+        switchARMode('camera');
+      }
+    }
+
+    // Mobile Gyroscope DeviceOrientation Support
+    function enableDeviceOrientationParallax() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma === null || e.beta === null) return;
+        const normX = Math.max(-1, Math.min(1, e.gamma / 25));
+        const normY = Math.max(-1, Math.min(1, (e.beta - 45) / 25));
+        apply25DParallax(normX, normY);
+        const badge = document.getElementById('gyro-status-badge');
+        if (badge) badge.textContent = 'PARALLAX: GYRO_ACTIVE';
+      });
+    }
+
+    function apply25DParallax(normX, normY) {
+      const depthFrame = document.getElementById('parallax-depth-frame');
+      if (depthFrame) {
+        depthFrame.style.transform = `translate3d(${normX * -6}px, ${normY * -5}px, 0)`;
+      }
+
+      arNodes.forEach((node, idx) => {
+        const wrapper = document.getElementById(`node-wrapper-${idx}`);
+        if (wrapper) {
+          wrapper.style.transform = `translate3d(${normX * node.zFactor}px, ${normY * (node.zFactor * 0.75)}px, 0)`;
+        }
+      });
+
+      if (parallaxReadout) {
+        parallaxReadout.textContent = `SHIFT: X ${Math.round(normX * 20)}px / Y ${Math.round(normY * 15)}px`;
+      }
+    }
+
+    if (arViewport) {
+      arViewport.addEventListener('mousemove', (e) => {
+        const rect = arViewport.getBoundingClientRect();
+        const relX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const relY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+        if (arHudReticle) {
+          arHudReticle.style.left = relX + 'px';
+          arHudReticle.style.top = relY + 'px';
+        }
+        const normX = ((relX / rect.width) - 0.5) * 2;
+        const normY = ((relY / rect.height) - 0.5) * 2;
+        apply25DParallax(normX, normY);
+      });
+
+      arViewport.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) {
+          const rect = arViewport.getBoundingClientRect();
+          const relX = Math.max(0, Math.min(rect.width, e.touches[0].clientX - rect.left));
+          const relY = Math.max(0, Math.min(rect.height, e.touches[0].clientY - rect.top));
+          if (arHudReticle) {
+            arHudReticle.style.left = relX + 'px';
+            arHudReticle.style.top = relY + 'px';
+          }
+          const normX = ((relX / rect.width) - 0.5) * 2;
+          const normY = ((relY / rect.height) - 0.5) * 2;
+          apply25DParallax(normX, normY);
+        }
+      }, { passive: true });
+    }
+
+    // Z-Axis Focal Depth Calibration Logic
+    function setFocalDepth(val) {
+      const slider = document.getElementById('focal-slider');
+      if (slider) slider.value = val;
+      handleSliderInput(val);
+    }
+
+    function handleSliderInput(val) {
+      currentFocalDepth = parseInt(val, 10);
+      const display = document.getElementById('focal-depth-display');
+      const hudDepth = document.getElementById('hud-depth-tag');
+      if (display) display.textContent = `${currentFocalDepth} cm`;
+      if (hudDepth) hudDepth.textContent = `Z: ${currentFocalDepth}cm`;
+
+      let anyLocked = false;
+      arNodes.forEach((node, idx) => {
+        const diff = Math.abs(currentFocalDepth - node.targetDepth);
+        const isFocused = diff <= 12;
+        const card = document.getElementById(`node-card-${idx}`);
+        const badge = document.getElementById(`node-focus-${idx}`);
+
+        if (node.unlocked) {
+          if (card) card.style.filter = 'blur(0px)';
+          if (badge) {
+            badge.textContent = '已解鎖';
+            badge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+          }
+          return;
+        }
+
+        if (isFocused) {
+          anyLocked = true;
+          if (card) {
+            card.style.filter = 'blur(0px)';
+            card.classList.add('scale-[1.03]', 'ring-2', 'ring-cyanGlow');
+          }
+          if (badge) {
+            badge.textContent = '● 訊號鎖定！點擊揭露';
+            badge.className = 'px-1.5 py-0.5 rounded bg-cyanGlow text-slate-950 font-bold animate-pulse';
+          }
+        } else {
+          const blurPx = Math.min(3.5, (diff - 12) * 0.08);
+          if (card) {
+            card.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+            card.classList.remove('scale-[1.03]', 'ring-2', 'ring-cyanGlow');
+          }
+          if (badge) {
+            badge.textContent = `失焦 (${node.targetDepth}cm)`;
+            badge.className = 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+          }
+        }
+      });
+
+      if (anyLocked) playTone(440, 0.05, 'sine');
+    }
+
+    function tryUnlockNode(idx) {
+      const node = arNodes[idx];
+      if (!node || node.unlocked) return;
+
+      const diff = Math.abs(currentFocalDepth - node.targetDepth);
+      if (diff > 12) {
+        // Snap slider smoothly to target depth to assist user if they tapped directly
+        setFocalDepth(node.targetDepth);
+        return;
+      }
+
+      node.unlocked = true;
+      playTone(880, 0.22, 'triangle');
+
+      const mask = document.getElementById(`node-mask-${idx}`);
+      const content = document.getElementById(`node-content-${idx}`);
+      const card = document.getElementById(`node-card-${idx}`);
+      const badge = document.getElementById(`node-focus-${idx}`);
+      const missionItem = document.getElementById(`mission-item-${idx}`);
+
+      if (mask) mask.classList.add('hidden');
+      if (content) content.classList.remove('hidden');
+      if (card) {
+        card.style.filter = 'blur(0px)';
+        card.classList.remove('scale-[1.03]', 'ring-2', 'ring-cyanGlow');
+      }
+      if (badge) {
+        badge.textContent = '✓ 已解鎖';
+        badge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      }
+      if (missionItem) {
+        missionItem.className = 'p-2.5 rounded-lg bg-cyanGlow/10 border border-cyanGlow/40 flex items-center justify-between';
+        missionItem.innerHTML = `<span class="text-white font-medium">0${idx + 1}. 已穿透揭露</span><span class="font-mono text-cyanGlow font-bold">✓ UNLOCKED</span>`;
+      }
+
+      const unlockedCount = arNodes.filter(n => n.unlocked).length;
+      const counter = document.getElementById('mission-counter');
+      if (counter) counter.textContent = `${unlockedCount} / 4`;
+
+      if (unlockedCount === 4) {
+        const lockTag = document.getElementById('pass-lock-tag');
+        if (lockTag) {
+          lockTag.textContent = '✓ 全部解鎖！請選擇立場';
+          lockTag.className = 'text-[10px] font-mono text-cyanGlow font-bold';
+        }
+        playTone(1046, 0.35, 'sine');
+      }
+    }
+
+    function selectVisitorStance(stanceText) {
+      const resultBox = document.getElementById('visitor-pass-result');
+      const stanceEl = document.getElementById('pass-stance-text');
+      if (resultBox && stanceEl) {
+        stanceEl.textContent = stanceText;
+        resultBox.classList.remove('hidden');
+        playTone(740, 0.18, 'sine');
+      }
+    }
+
+    function toggleAntiGlare() {
+      isAntiGlare = !isAntiGlare;
+      const dot = document.getElementById('contrast-dot');
+      if (simDesktopGrid) simDesktopGrid.classList.toggle('bg-grid-high-contrast', isAntiGlare);
+      if (dot) {
+        dot.className = isAntiGlare
+          ? 'w-2 h-2 rounded-full bg-cyanGlow shadow-cyan'
+          : 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    function resetARGame() {
+      arNodes.forEach((node, idx) => {
+        node.unlocked = false;
+        const mask = document.getElementById(`node-mask-${idx}`);
+        const content = document.getElementById(`node-content-${idx}`);
+        const missionItem = document.getElementById(`mission-item-${idx}`);
+        if (mask) mask.classList.remove('hidden');
+        if (content) content.classList.add('hidden');
+        if (missionItem) {
+          missionItem.className = 'p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between';
+          missionItem.innerHTML = `<span class="text-slate-300">0${idx + 1}. 訊號層（焦距 ~${node.targetDepth}cm）</span><span class="font-mono text-slate-500">待解鎖</span>`;
+        }
+      });
+
+      const counter = document.getElementById('mission-counter');
+      if (counter) counter.textContent = '0 / 4';
+      const resultBox = document.getElementById('visitor-pass-result');
+      if (resultBox) resultBox.classList.add('hidden');
+      setFocalDepth(20);
+    }
+
+    // Initialize initial focus state on load
+    handleSliderInput(20);
+
+    // -----------------------------------------------------------
+    // 4. Tracking State Machine Tester (Chapters 09 & 14)
+    // -----------------------------------------------------------
+    const trackingStates = {
+      normal: {
+        badge: 'STATE: TRACKING_ACTIVE',
+        badgeClass: 'text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+        boxClass: 'p-4 rounded-xl bg-slate-900 border border-cyanGlow/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all',
+        tag: '正常空間錨定｜2.5D 視差運作中',
+        tagClass: 'inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-cyanGlow/20 text-cyanGlow',
+        msg: '虛擬圖層精準懸浮於電腦螢幕前方 5–15cm，已解鎖進度即時暫存於瀏覽器記憶體。',
+        visual: '[PARALLAX: ON] [PROGRESS: SAVED]'
+      },
+      lost15: {
+        badge: 'STATE: LOST_SHORT (< 1.5s)',
+        badgeClass: 'text-xs font-mono px-3 py-1 rounded-full bg-amberGlow/15 text-amberGlow border border-amberGlow/30',
+        boxClass: 'p-4 rounded-xl bg-slate-900 border border-amberGlow/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all',
+        tag: '短暫遺失錨點（1.5 秒內）',
+        tagClass: 'inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-amberGlow/20 text-amberGlow',
+        msg: '「鏡頭已離開螢幕，請重新對準以繼續探索」（暫時隱藏虛擬圖層並保留已解鎖進度）。',
+        visual: '[LAYER: HIDDEN] [STATE: REACQUIRING]'
+      },
+      lost30: {
+        badge: 'STATE: FIXED_FALLBACK (> 3s)',
+        badgeClass: 'text-xs font-mono px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30',
+        boxClass: 'p-4 rounded-xl bg-slate-900 border border-rose-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all',
+        tag: '已切換為手動透視備援模式｜鏡頭重新對準螢幕即可恢復空間追蹤',
+        tagClass: 'inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300',
+        msg: '自動切換為「螢幕中央固定懸浮模式」，無需舉著手機也能繼續點擊消散遮罩與閱讀。',
+        visual: '[MODE: FIXED_HUD] [CLICK: ACTIVE]'
+      },
+      single: {
+        badge: 'STATE: TOUCH_TO_REVEAL',
+        badgeClass: 'text-xs font-mono px-3 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30',
+        boxClass: 'p-4 rounded-xl bg-slate-900 border border-purple-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all',
+        tag: '目前為單屏模擬體驗｜使用 Safari／Chrome 掃描電腦螢幕可開啟完整雙屏 AR 視差',
+        tagClass: 'inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300',
+        msg: '偵測到無相機權限或單一手機裝置，自動疊合電腦主視覺與可滑動／點擊撥開的 2.5D 遮罩。',
+        visual: '[CAMERA: BYPASSED] [2.5D: TOUCH]'
+      }
+    };
+
+    function setTrackingState(stateKey) {
+      const cfg = trackingStates[stateKey];
+      if (!cfg) return;
+
+      document.querySelectorAll('.sm-btn').forEach(btn => {
+        btn.classList.remove('border-cyanGlow', 'bg-cyanGlow/15', 'text-white');
+        btn.classList.add('border-slate-800', 'bg-slate-900/80', 'text-slate-300');
+      });
+
+      const activeBtn = document.getElementById(`btn-sm-${stateKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-slate-800', 'bg-slate-900/80', 'text-slate-300');
+        activeBtn.classList.add('border-cyanGlow', 'bg-cyanGlow/15', 'text-white');
+      }
+
+      const badge = document.getElementById('sm-badge');
+      const box = document.getElementById('sm-preview-box');
+      const tag = document.getElementById('sm-hud-tag');
+      const msg = document.getElementById('sm-hud-msg');
+      const visual = document.getElementById('sm-hud-visual');
+
+      if (badge) { badge.textContent = cfg.badge; badge.className = cfg.badgeClass; }
+      if (box) box.className = cfg.boxClass;
+      if (tag) { tag.textContent = cfg.tag; tag.className = cfg.tagClass; }
+      if (msg) msg.textContent = cfg.msg;
+      if (visual) visual.textContent = cfg.visual;
+    }
+
+    // -----------------------------------------------------------
+    // 5. Three-Week Roadmap Tabs (Chapter 13)
+    // -----------------------------------------------------------
+    function selectWeek(weekNum) {
+      [1, 2, 3].forEach(num => {
+        const tab = document.getElementById(`week-tab-${num}`);
+        const panel = document.getElementById(`week-panel-${num}`);
+        if (!tab || !panel) return;
+        if (num === weekNum) {
+          tab.className = 'week-tab px-4 py-2 rounded-xl text-xs font-mono font-bold bg-cyanGlow text-slate-950 transition';
+          panel.classList.remove('hidden');
+        } else {
+          tab.className = 'week-tab px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // -----------------------------------------------------------
+    // 6. 10-Second Teaser Video & Storyboard Sync Controller
+    // -----------------------------------------------------------
+    const teaserVideo = document.getElementById('teaser-video-player');
+    const sbFallbackStage = document.getElementById('storyboard-fallback-stage');
+    const videoStatusNote = document.getElementById('video-status-note');
+
+    const storyboardBeats = [
+      {
+        start: 0.0, end: 2.5,
+        shot: '鏡位 01｜中近景過肩視角（00:00 – 02:50）',
+        caption: '「你所看見的，都是為你量身推薦的最佳畫面。」',
+        sfx: 'SFX：靜謐室內環境音＋手機離開桌面的輕微摩擦聲',
+        border: 'border-cyanGlow/50'
+      },
+      {
+        start: 2.5, end: 6.0,
+        shot: '鏡位 02｜特寫手機螢幕平移視差（02:50 – 06:00）',
+        caption: '浮動雜訊碎片：「被過濾的視角...」（2.5D 空間錯位）',
+        sfx: 'SFX：低頻數位鎖定音「嗡——」＋細微光柵掃描聲',
+        border: 'border-cyanGlow'
+      },
+      {
+        start: 6.0, end: 8.5,
+        shot: '鏡位 03｜手指點擊消散遮罩（06:00 – 08:50）',
+        caption: '「演算法替你決定了哪些問題永遠不會出現在視線裡。」',
+        sfx: 'SFX：清脆的玻璃消散聲「咔噠／唰——」',
+        border: 'border-amberGlow'
+      },
+      {
+        start: 8.5, end: 10.0,
+        shot: '鏡位 04｜雙屏同框片尾定格（08:50 – 10:00）',
+        caption: '《視線之外：雙屏穿透計畫》｜舉起手機，穿透眼前的螢幕',
+        sfx: 'SFX：音效驟停，回歸 0.5 秒極簡靜音留白',
+        border: 'border-amberGlow/60'
+      }
+    ];
+
+    let fallbackTimerInterval = null;
+    let fallbackTime = 0;
+    let isFallbackPlaying = false;
+
+    function highlightBeatCard(index) {
+      document.querySelectorAll('.beat-card').forEach((card, idx) => {
+        if (idx === index) {
+          card.classList.remove('border-slate-800');
+          card.classList.add('border-cyanGlow/70', 'bg-slate-800/90');
+        } else {
+          card.classList.remove('border-cyanGlow/70', 'bg-slate-800/90');
+          card.classList.add('border-slate-800');
+        }
+      });
+
+      const beat = storyboardBeats[index] || storyboardBeats[0];
+      const visualBox = document.getElementById('sb-fallback-visual');
+      if (visualBox) {
+        document.getElementById('sb-fallback-shot').textContent = beat.shot;
+        document.getElementById('sb-fallback-caption').textContent = beat.caption;
+        document.getElementById('sb-fallback-sfx').textContent = beat.sfx;
+        visualBox.className = `my-auto mx-auto max-w-md w-full p-5 rounded-xl bg-slate-900/95 border text-center space-y-2 transition-all duration-300 ${beat.border}`;
+      }
+    }
+
+    function updateBeatByTime(t) {
+      let activeIdx = 0;
+      for (let i = 0; i < storyboardBeats.length; i++) {
+        if (t >= storyboardBeats[i].start) activeIdx = i;
+      }
+      highlightBeatCard(activeIdx);
+    }
+
+    if (teaserVideo) {
+      teaserVideo.addEventListener('timeupdate', () => updateBeatByTime(teaserVideo.currentTime));
+      teaserVideo.addEventListener('error', () => {
+        if (sbFallbackStage) sbFallbackStage.classList.remove('hidden');
+        if (videoStatusNote) {
+          videoStatusNote.textContent = '已自動啟用動態分鏡預演（也可點右上角載入你下載的 MP4 實體影片播放）';
+        }
+      });
+    }
+
+    function seekTeaserBeat(seconds, beatIndex) {
+      highlightBeatCard(beatIndex);
+      if (sbFallbackStage && !sbFallbackStage.classList.contains('hidden')) {
+        fallbackTime = seconds;
+        const timerEl = document.getElementById('sb-fallback-timer');
+        const progEl = document.getElementById('sb-fallback-progress');
+        if (timerEl) timerEl.textContent = `00:${fallbackTime < 10 ? '0' : ''}${fallbackTime.toFixed(1)} / 00:10.0`;
+        if (progEl) progEl.style.width = `${(fallbackTime / 10) * 100}%`;
+      } else if (teaserVideo) {
+        try {
+          teaserVideo.currentTime = seconds;
+          teaserVideo.play().catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function toggleStoryboardFallbackMode() {
+      if (!sbFallbackStage) return;
+      const isHidden = sbFallbackStage.classList.contains('hidden');
+      const toggleBtn = document.getElementById('toggle-sb-mode-btn');
+      if (isHidden) {
+        if (teaserVideo) teaserVideo.pause();
+        sbFallbackStage.classList.remove('hidden');
+        if (toggleBtn) toggleBtn.textContent = '返回影片播放器';
+      } else {
+        stopFallbackPlayback();
+        sbFallbackStage.classList.add('hidden');
+        if (toggleBtn) toggleBtn.textContent = '切換動態分鏡預演';
+      }
+    }
+
+    function toggleFallbackPlayback() {
+      if (isFallbackPlaying) {
+        stopFallbackPlayback();
+      } else {
+        isFallbackPlaying = true;
+        const playBtn = document.getElementById('sb-fallback-play-btn');
+        if (playBtn) playBtn.textContent = '❚❚ 暫停預演';
+        fallbackTimerInterval = setInterval(() => {
+          fallbackTime += 0.1;
+          if (fallbackTime >= 10.0) fallbackTime = 0;
+          const timerEl = document.getElementById('sb-fallback-timer');
+          const progEl = document.getElementById('sb-fallback-progress');
+          if (timerEl) timerEl.textContent = `00:${fallbackTime < 10 ? '0' : ''}${fallbackTime.toFixed(1)} / 00:10.0`;
+          if (progEl) progEl.style.width = `${(fallbackTime / 10) * 100}%`;
+          updateBeatByTime(fallbackTime);
+        }, 100);
+      }
+    }
+
+    function stopFallbackPlayback() {
+      isFallbackPlaying = false;
+      clearInterval(fallbackTimerInterval);
+      const btn = document.getElementById('sb-fallback-play-btn');
+      if (btn) btn.textContent = '▶ 播放 10 秒分鏡動態';
+    }
+
+    function handleLocalVideoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !teaserVideo) return;
+      const objectURL = URL.createObjectURL(file);
+      stopFallbackPlayback();
+      if (sbFallbackStage) sbFallbackStage.classList.add('hidden');
+      const toggleBtn = document.getElementById('toggle-sb-mode-btn');
+      if (toggleBtn) toggleBtn.textContent = '切換動態分鏡預演';
+      teaserVideo.src = objectURL;
+      teaserVideo.load();
+      teaserVideo.play().catch(() => {});
+      if (videoStatusNote) videoStatusNote.textContent = `已載入本機影片：${file.name}`;
+    }
+  </script>
+</body>
+</html>
